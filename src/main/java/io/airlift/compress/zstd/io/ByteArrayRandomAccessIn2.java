@@ -27,9 +27,6 @@ public final class ByteArrayRandomAccessIn2 extends ByteArrayRandomAccess {
     /** End of valid data / next fill index. */
     private long pos1;
 
-    /** Bytes in the current block ({@code limit - blockStart}). */
-    private int size;
-
     public ByteArrayRandomAccessIn2(int windowSize, int blockMaxSize) {
         super(windowSize + blockMaxSize);
         this.windowSize = windowSize;
@@ -68,19 +65,8 @@ public final class ByteArrayRandomAccessIn2 extends ByteArrayRandomAccess {
 
         offs = (int) pos1;
         pos1 += read;
-        size = read;
         limit = offs + read;
         return read;
-    }
-
-    public int available() {
-        return limit - offs;
-    }
-
-    @Override
-    public String toString() {
-        return String.format("pos: %s, blockStart: %s, offs: %s, size: %s, limit: %s",
-                             pos1, offs, offs, size, limit);
     }
 
 }
