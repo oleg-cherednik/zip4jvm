@@ -18,6 +18,7 @@ import io.airlift.compress.zstd.Out;
 import io.airlift.compress.zstd.io.ByteArrayRandomAccess;
 import io.airlift.compress.zstd.io.ByteArrayRandomAccessIn2;
 import io.airlift.compress.zstd.io.RandomAccess;
+import io.airlift.compress.zstd.io.XXHash64In;
 import io.airlift.compress.zstd.model.BlockHeader;
 import io.airlift.compress.zstd.model.FrameHeader;
 import io.airlift.compress.zstd.seq.SequenceEncoder;
@@ -44,9 +45,9 @@ public class ZstdFrameCompressor {
         return frameHeader;
     }
 
-    private static void writeChecksum(Out out, XXHash64 checksum, FrameHeader frameHeader) {
+    private static void writeChecksum(Out out, long checksum, FrameHeader frameHeader) {
         if (frameHeader.isHasChecksum())
-            out.writeDword((int) checksum.getValue());
+            out.writeDword((int) checksum);
     }
 
     public void compress(Out out) throws IOException {
@@ -55,11 +56,11 @@ public class ZstdFrameCompressor {
 
         writeMagic(out);
         FrameHeader frameHeader = writeFrameHeader(out, parameters, contentSize);
-        XXHash64 checksum = compressFrame(out, parameters, contentSize);
+        long checksum = compressFrame(out, parameters, contentSize);
         writeChecksum(out, checksum, frameHeader);
     }
 
-    private XXHash64 compressFrame(Out out, CompressionParameters parameters, int contentSize) throws IOException {
+    private long compressFrame(Out out, CompressionParameters parameters, int contentSize) throws IOException {
         int remaining = contentSize;
 
         CompressionContext context = new CompressionContext(parameters, contentSize);
@@ -69,18 +70,16 @@ public class ZstdFrameCompressor {
         ByteArrayRandomAccessIn2 barai = new ByteArrayRandomAccessIn2(parameters.getWindowSize(),
                                                                       parameters.getBlockSize());
         ByteArrayRandomAccess raIn = new ByteArrayRandomAccess(barai.getBuf(), 0, 0);
-        XXHash64 checksum = new XXHash64();
+        XXHash64In hashIn = new XXHash64In(in);
 
         while (remaining > 0) {
             int delta = barai.slide();
             if (delta > 0)
                 context.blockCompressionState.rebase(delta);
 
-            int read = barai.fill(in, Math.min(parameters.getBlockSize(), remaining));
+            int read = barai.fill(hashIn, Math.min(parameters.getBlockSize(), remaining));
             if (read <= 0)
                 break;
-
-            checksum.update(barai.getBuf(), barai.getOffs(), read);
 
             // raIn shares the window buffer; offs and limit are a cursor, so point them at this block
             raIn.setOffs(barai.getOffs());
@@ -112,7 +111,7 @@ public class ZstdFrameCompressor {
             remaining -= read;
         }
 
-        return checksum;
+        return hashIn.getChecksum();
     }
 
     private static boolean compressBlock(RandomAccess out, CompressionContext context, RandomAccess in)
