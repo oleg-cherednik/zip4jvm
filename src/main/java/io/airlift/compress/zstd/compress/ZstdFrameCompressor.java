@@ -69,7 +69,6 @@ public class ZstdFrameCompressor {
         ByteArrayRandomAccess barao = new ByteArrayRandomAccess(parameters.getBlockSize());
         ByteArrayRandomAccessIn2 barai = new ByteArrayRandomAccessIn2(parameters.getWindowSize(),
                                                                       parameters.getBlockSize());
-        ByteArrayRandomAccess raIn = new ByteArrayRandomAccess(barai.getBuf(), 0, 0);
         XXHash64In hashIn = new XXHash64In(in);
 
         while (remaining > 0) {
@@ -81,15 +80,14 @@ public class ZstdFrameCompressor {
             if (read <= 0)
                 break;
 
-            // raIn shares the window buffer; offs and limit are a cursor, so point them at this block
-            raIn.setOffs(barai.getOffs());
-            raIn.setLimit(barai.getLimit());
-
             blockHeader.setLastBlock(read >= remaining);
             barao.reset();
             barao.setLimit(read);
 
-            boolean success = compressBlock(barao, context, raIn);
+            // matching moves offs through the window; the block still starts where fill left it
+            int blockStart = barai.getOffs();
+            boolean success = compressBlock(barao, context, barai);
+            barai.setOffs(blockStart);
 
             if (success) {
                 blockHeader.setBlockType(BlockHeader.BlockType.COMPRESSED_BLOCK);
@@ -103,10 +101,8 @@ public class ZstdFrameCompressor {
 
             if (success)
                 out.copyMemory(barao.getOutForCopy());
-            else {
-                barai.setOffs(barai.getOffs());
+            else
                 out.copyMemory(barai, read);
-            }
 
             remaining -= read;
         }
