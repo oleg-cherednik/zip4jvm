@@ -24,7 +24,7 @@ public class ByteArrayRandomAccess implements RandomAccess {
 
     @Getter(AccessLevel.NONE)
     @Setter(AccessLevel.NONE)
-    public final byte[] buf;
+    private final byte[] buf;
     private int offs;
     private int limit;
 
@@ -32,6 +32,7 @@ public class ByteArrayRandomAccess implements RandomAccess {
         this(new byte[limit], 0, limit);
     }
 
+    @SuppressWarnings("AssignmentOrReturnOfFieldWithMutableType")
     public ByteArrayRandomAccess(byte[] buf, int offs, int limit) {
         this.buf = buf;
         this.offs = offs;

@@ -78,6 +78,7 @@ public final class ByteArrayRandomAccessIn {
             return 0;
 
         int read = in.read(buf, pos, toRead);
+
         if (read <= 0)
             return 0;
 
