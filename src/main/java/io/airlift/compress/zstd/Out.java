@@ -1,7 +1,7 @@
 package io.airlift.compress.zstd;
 
-import io.airlift.compress.zstd.io.SlideWindowByteArrayRandomAccess;
 import io.airlift.compress.zstd.io.RandomAccess;
+import io.airlift.compress.zstd.io.SlideWindowByteArrayRandomAccess;
 
 import java.io.Closeable;
 import java.io.IOException;
@@ -14,8 +14,6 @@ public interface Out extends Closeable {
 
     int available();
 
-    // TODO нужно в одном месте (посмотреть действительно ли нужно?)
-    @Deprecated
     int getLimit();
 
     int getOffs();
