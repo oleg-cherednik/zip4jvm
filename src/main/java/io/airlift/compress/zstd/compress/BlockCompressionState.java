@@ -15,25 +15,21 @@ package io.airlift.compress.zstd.compress;
 
 import lombok.Getter;
 
-import java.util.Arrays;
-
+@Getter
 public class BlockCompressionState {
 
-    public final int[] hashTable;
-    public final int[] chainTable;
-
-    // starting point of the window with respect to baseAddress
-    @Getter
+    private final Table hashTable;
+    private final Table chainTable;
     private int windowBaseOffs;
 
     public BlockCompressionState(CompressionParameters parameters) {
-        hashTable = new int[1 << parameters.getHashLog()];
-        chainTable = new int[1 << parameters.getChainLog()];
+        hashTable = new Table(parameters.getHashLog());
+        chainTable = new Table(parameters.getChainLog());
     }
 
     public void reset() {
-        Arrays.fill(hashTable, 0);
-        Arrays.fill(chainTable, 0);
+        hashTable.reset();
+        chainTable.reset();
     }
 
     public void enforceMaxDistance(long inputLimit, int maxDistance) {
@@ -43,24 +39,13 @@ public class BlockCompressionState {
             windowBaseOffs = newOffs;
     }
 
-    /**
-     * After the input window slides left by {@code delta}, rebase absolute indices stored in the hash tables and
-     * {@link #windowBaseOffs}. Entries that would point before the new buffer start are cleared.
-     */
     public void rebase(int delta) {
         if (delta <= 0)
             return;
 
-        rebaseTable(hashTable, delta);
-        rebaseTable(chainTable, delta);
+        hashTable.rebase(delta);
+        chainTable.rebase(delta);
         windowBaseOffs = Math.max(0, windowBaseOffs - delta);
-    }
-
-    private static void rebaseTable(int[] table, int delta) {
-        for (int i = 0; i < table.length; i++) {
-            int v = table[i];
-            table[i] = v >= delta ? v - delta : 0;
-        }
     }
 
 }

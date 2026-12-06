@@ -38,12 +38,8 @@ class DoubleFastBlockCompressor implements BlockCompressor {
         // We don't want to generate sequences that point before the current window limit, so we "filter" out all results from looking up in the hash tables
         // beyond that point.
         final long windowBaseAddress = context.blockCompressionState.getWindowBaseOffs();
-
-        int[] longHashTable = context.blockCompressionState.hashTable;
-        int longHashBits = context.parameters.getHashLog();
-
-        int[] shortHashTable = context.blockCompressionState.chainTable;
-        int shortHashBits = context.parameters.getChainLog();
+        final Table longHashTable = context.blockCompressionState.getHashTable();
+        final Table shortHashTable = context.blockCompressionState.getChainTable();
 
         final int inputEnd = in.getLimit();
         final long inputLimit = inputEnd - SIZE_OF_QWORD; // We read a long at a time for computing the hashes
@@ -74,17 +70,17 @@ class DoubleFastBlockCompressor implements BlockCompressor {
 
         while (inOffs < inputLimit) {   // < instead of <=, because repcode check at (inOffs+1)
             in.setOffs(inOffs);
-            int shortHash = hash(in, shortHashBits, matchSearchLength);
-            int shortMatchAddress = shortHashTable[shortHash];
+            int shortHash = hash(in, shortHashTable.getBits(), matchSearchLength);
+            int shortMatchAddress = shortHashTable.get(shortHash);
 
             in.setOffs(inOffs);
-            int longHash = hash8(in, longHashBits);
-            int longMatchAddress = longHashTable[longHash];
+            int longHash = hash8(in, longHashTable.getBits());
+            int longMatchAddress = longHashTable.get(longHash);
 
             // update hash tables
             int current = inOffs;
-            longHashTable[longHash] = current;
-            shortHashTable[shortHash] = current;
+            longHashTable.set(longHash, current);
+            shortHashTable.set(shortHash, current);
 
             int matchLength;
             int offset;
@@ -109,9 +105,9 @@ class DoubleFastBlockCompressor implements BlockCompressor {
                 } else {
                     // check prefix short match
                     if (shortMatchAddress > windowBaseAddress && isDwordEqual(in, shortMatchAddress, inOffs)) {
-                        int nextOffsetHash = hash8(in, inOffs + 1, longHashBits);
-                        int nextOffsetMatchAddress = longHashTable[nextOffsetHash];
-                        longHashTable[nextOffsetHash] = current + 1;
+                        int nextOffsetHash = hash8(in, inOffs + 1, longHashTable.getBits());
+                        int nextOffsetMatchAddress = longHashTable.get(nextOffsetHash);
+                        longHashTable.set(nextOffsetHash, current + 1);
 
                         // check prefix long +1 match
                         if (nextOffsetMatchAddress > windowBaseAddress &&
@@ -156,13 +152,13 @@ class DoubleFastBlockCompressor implements BlockCompressor {
 
             if (inOffs <= inputLimit) {
                 // Fill Table
-                longHashTable[hash8(in, current + 2, longHashBits)] = current + 2;
+                longHashTable.set(hash8(in, current + 2, longHashTable.getBits()), current + 2);
                 in.setOffs(current + 2);
-                shortHashTable[hash(in, shortHashBits, matchSearchLength)] = current + 2;
+                shortHashTable.set(hash(in, shortHashTable.getBits(), matchSearchLength), current + 2);
 
-                longHashTable[hash8(in, inOffs - 2, longHashBits)] = inOffs - 2;
+                longHashTable.set(hash8(in, inOffs - 2, longHashTable.getBits()), inOffs - 2);
                 in.setOffs(inOffs - 2);
-                shortHashTable[hash(in, shortHashBits, matchSearchLength)] = inOffs - 2;
+                shortHashTable.set(hash(in, shortHashTable.getBits(), matchSearchLength), inOffs - 2);
 
                 while (inOffs <= inputLimit && offs1 > 0 && isDwordEqual(in, inOffs, inOffs - offs1)) {
                     int repetitionLength = count(in,
@@ -176,8 +172,8 @@ class DoubleFastBlockCompressor implements BlockCompressor {
                     offs0 = temp;
 
                     in.setOffs(inOffs);
-                    shortHashTable[hash(in, shortHashBits, matchSearchLength)] = inOffs;
-                    longHashTable[hash8(in, inOffs, longHashBits)] = inOffs;
+                    shortHashTable.set(hash(in, shortHashTable.getBits(), matchSearchLength), inOffs);
+                    longHashTable.set(hash8(in, inOffs, longHashTable.getBits()), inOffs);
 
                     // NOTE: in offs is moved (literals are copied long-at-a-time, so it can be moved beyond inOffs + literalLength)
                     in.setOffs(anchor);
