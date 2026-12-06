@@ -607,12 +607,14 @@ public class ZstdFrameDecompressor implements AutoCloseable {
     }
 
     private void verifyMagic() {
-        int magic = (int) in.readDword();
+        // readDword is unsigned. Casting to int sign-extends 0xFD2FB528 and it no longer matches MAGIC_NUMBER.
+        long magic = in.readDword() & 0xFFFF_FFFFL;
+
         if (magic != MAGIC_NUMBER) {
-            if (magic == V07_MAGIC_NUMBER) {
+            if (magic == (V07_MAGIC_NUMBER & 0xFFFF_FFFFL))
                 throw new RuntimeException("Data encoded in unsupported ZSTD v0.7 format");
-            }
-            throw new RuntimeException("Invalid magic prefix: " + Integer.toHexString(magic));
+
+            throw new RuntimeException("Invalid magic prefix: " + Long.toHexString(magic));
         }
     }
 

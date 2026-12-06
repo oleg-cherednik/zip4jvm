@@ -200,6 +200,8 @@ public class CompressionZstdTest extends BaseTest {
         ZstdCompressor compressor = new ZstdCompressor();
         RandomAccess rao = new ByteArrayRandomAccess(compressor.maxCompressedLength(expected.length));
         compressor.compress(new InputStreamToInAdapter(new ByteArrayInputStream(expected)), rao);
+        // a raw block is larger than the input; this frame must actually be compressed
+        assertThat(rao.getOffs()).isLessThan(expected.length);
         assertThat(Zstd.decompress(readBuf(rao), expected.length)).isEqualTo(expected);
     }
 

@@ -69,7 +69,7 @@ public class ZstdFrameCompressor {
         // a block is compressed into this buffer first; it is copied to out only when the block is really compressed
         ByteArrayRandomAccess barao = new ByteArrayRandomAccess(blockSize);
         ByteArrayRandomAccessIn barai = new ByteArrayRandomAccessIn(parameters.getWindowSize(), blockSize);
-        RandomAccess raIn = new ByteArrayRandomAccess(barai.getBuf(), barai.getOffs(), barai.getLimit());
+        ByteArrayRandomAccess raIn = new ByteArrayRandomAccess(barai.getBuf(), 0, 0);
         XXHash64 checksum = new XXHash64();
 
         while (remaining > 0) {
@@ -82,6 +82,10 @@ public class ZstdFrameCompressor {
                 break;
 
             checksum.update(barai.getBuf(), barai.getBlockStart(), read);
+
+            // raIn shares the window buffer; offs and limit are a cursor, so point them at this block
+            raIn.setOffs(barai.getBlockStart());
+            raIn.setLimit(barai.getLimit());
 
             blockHeader.setLastBlock(read >= remaining);
             barao.reset();
@@ -114,7 +118,10 @@ public class ZstdFrameCompressor {
 
     private static boolean compressBlock(RandomAccess out, CompressionContext context, RandomAccess in)
             throws IOException {
-        if (in.getOffs() < MIN_BLOCK_SIZE + BlockHeader.HEADER_SIZE + 1)
+        // block length, not the absolute start. The first block starts at offs 0 inside the window.
+        int inputSize = in.available();
+
+        if (inputSize < MIN_BLOCK_SIZE + BlockHeader.HEADER_SIZE + 1)
             //  don't even attempt compression below a certain input size
             return false;
 
@@ -142,8 +149,8 @@ public class ZstdFrameCompressor {
         if (!success)
             return false; // sequences section does not fit into the output
 
-        // Check compressibility
-        int maxCompressedSize = in.getOffs() - context.calculateMinimumGain(in.getOffs());
+        // Check compressibility. in offs has moved while matching, so use the block length captured above.
+        int maxCompressedSize = inputSize - context.calculateMinimumGain(inputSize);
 
         if (out.getOffs() - offs > maxCompressedSize)
             return false; // not compressed
