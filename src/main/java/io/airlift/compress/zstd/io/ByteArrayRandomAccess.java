@@ -1,6 +1,7 @@
 package io.airlift.compress.zstd.io;
 
 import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -18,6 +19,7 @@ import static io.airlift.compress.zstd.model.Constants.SIZE_OF_WORD;
  */
 @Getter
 @Setter
+@AllArgsConstructor
 public class ByteArrayRandomAccess implements RandomAccess {
 
     private static final int OFFS_ZERO = 0;
@@ -30,13 +32,6 @@ public class ByteArrayRandomAccess implements RandomAccess {
 
     public ByteArrayRandomAccess(int limit) {
         this(new byte[limit], 0, limit);
-    }
-
-    @SuppressWarnings("AssignmentOrReturnOfFieldWithMutableType")
-    public ByteArrayRandomAccess(byte[] buf, int offs, int limit) {
-        this.buf = buf;
-        this.offs = offs;
-        this.limit = limit;
     }
 
     public RandomAccess getOutForCopy() {
