@@ -19,7 +19,7 @@ import java.io.IOException;
  * @since 17.11.2026
  */
 @Getter
-public final class ByteArrayRandomAccessIn2 extends ByteArrayRandomAccess {
+public final class SlideWindowByteArrayRandomAccess extends ByteArrayRandomAccess {
 
     private final int windowSize;
     private final int blockMaxSize;
@@ -27,7 +27,7 @@ public final class ByteArrayRandomAccessIn2 extends ByteArrayRandomAccess {
     /** End of valid data / next fill index. */
     private long pos1;
 
-    public ByteArrayRandomAccessIn2(int windowSize, int blockMaxSize) {
+    public SlideWindowByteArrayRandomAccess(int windowSize, int blockMaxSize) {
         super(windowSize + blockMaxSize);
         this.windowSize = windowSize;
         this.blockMaxSize = blockMaxSize;

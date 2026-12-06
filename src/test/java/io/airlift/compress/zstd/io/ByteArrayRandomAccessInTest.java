@@ -20,7 +20,7 @@ public class ByteArrayRandomAccessInTest {
         in.setOffs(0);
 
         int remaining = in.getLimit();
-        ByteArrayRandomAccessIn2 barai = new ByteArrayRandomAccessIn2(10, 5);
+        SlideWindowByteArrayRandomAccess barai = new SlideWindowByteArrayRandomAccess(10, 5);
         int blockSize = 8;
 
         while (remaining > 0) {

@@ -12,6 +12,7 @@ import java.io.IOException;
  * @since 06.12.2026
  */
 @RequiredArgsConstructor
+@SuppressWarnings("NewClassNamingConvention")
 public class XXHash64In implements In {
 
     private final In in;
@@ -25,17 +26,36 @@ public class XXHash64In implements In {
 
     @Override
     public int readByte() {
-        throw new NotImplementedException();
+        int b = in.readByte();
+
+        if (b >= 0)
+            xxHash64.update(b);
+
+        return b;
     }
 
     @Override
     public int readWord() {
-        throw new NotImplementedException();
+        int w = in.readWord();
+
+        if (w >= 0)
+            xxHash64.update(w);
+
+        return w;
     }
 
     @Override
     public long readDword() {
-        throw new NotImplementedException();
+        long dw = in.readDword();
+
+        if (dw >= 0) {
+            xxHash64.update((byte) (dw & 0xFF));
+            xxHash64.update((byte) (dw & 0xFF00) >> 8);
+            xxHash64.update((byte) (dw & 0xFF0000 >> 8 * 2));
+            xxHash64.update((byte) (dw & 0xFF000000L) >> 8 * 3);
+        }
+
+        return dw;
     }
 
     @Override
@@ -55,7 +75,12 @@ public class XXHash64In implements In {
 
     @Override
     public int read(byte[] buf) throws IOException {
-        throw new NotImplementedException();
+        int nowRead = in.read(buf);
+
+        if (nowRead >= 0)
+            xxHash64.update(buf, 0, nowRead);
+
+        return nowRead;
     }
 
     @Override

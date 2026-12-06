@@ -16,28 +16,90 @@ package io.airlift.compress.zstd.compress;
 import io.airlift.compress.zstd.In;
 import io.airlift.compress.zstd.Out;
 import io.airlift.compress.zstd.io.ByteArrayRandomAccess;
-import io.airlift.compress.zstd.io.ByteArrayRandomAccessIn2;
 import io.airlift.compress.zstd.io.RandomAccess;
+import io.airlift.compress.zstd.io.SlideWindowByteArrayRandomAccess;
 import io.airlift.compress.zstd.io.XXHash64In;
 import io.airlift.compress.zstd.model.BlockHeader;
 import io.airlift.compress.zstd.model.FrameHeader;
 import io.airlift.compress.zstd.seq.SequenceEncoder;
-import lombok.RequiredArgsConstructor;
 
 import java.io.IOException;
 
 import static io.airlift.compress.zstd.model.Constants.MAGIC_NUMBER;
 import static io.airlift.compress.zstd.model.Constants.MIN_BLOCK_SIZE;
 
-@RequiredArgsConstructor
 public class ZstdFrameCompressor {
+
+    private final XXHash64In in;
+    private final int compressionLevel;
+
+    public ZstdFrameCompressor(In in, int compressionLevel) {
+        this.in = new XXHash64In(in);
+        this.compressionLevel = compressionLevel;
+    }
+
+    public void compress(Out out) throws IOException {
+        int contentSize = in.available();
+        CompressionParameters parameters = CompressionParameters.compute(compressionLevel, contentSize);
+
+        writeMagic(out);
+        FrameHeader frameHeader = writeFrameHeader(out, parameters, contentSize);
+        compressFrame(out, parameters, contentSize);
+
+        if (frameHeader.isHasChecksum())
+            writeChecksum(out, in.getChecksum(), frameHeader);
+    }
+
+    private void compressFrame(Out out, CompressionParameters parameters, int contentSize) throws IOException {
+        int remaining = contentSize;
+
+        CompressionContext context = new CompressionContext(parameters, contentSize);
+        BlockHeader blockHeader = new BlockHeader();
+        // a block is compressed into this buffer first; it is copied to out only when the block is really compressed
+        ByteArrayRandomAccess rao = new ByteArrayRandomAccess(parameters.getBlockSize());
+        SlideWindowByteArrayRandomAccess rai = new SlideWindowByteArrayRandomAccess(parameters.getWindowSize(),
+                                                                                    parameters.getBlockSize());
+
+        while (remaining > 0) {
+            int delta = rai.slide();
+            if (delta > 0)
+                context.blockCompressionState.rebase(delta);
+
+            int read = rai.fill(in, Math.min(parameters.getBlockSize(), remaining));
+            if (read <= 0)
+                break;
+
+            blockHeader.setLastBlock(read >= remaining);
+            rao.reset();
+            rao.setLimit(read);
+
+            // matching moves offs through the window; the block still starts where fill left it
+            int blockStart = rai.getOffs();
+            boolean success = compressBlock(rao, context, rai);
+            rai.setOffs(blockStart);
+
+            if (success) {
+                blockHeader.setBlockType(BlockHeader.BlockType.COMPRESSED_BLOCK);
+                blockHeader.setBlockSize(rao.getOffs());
+            } else {
+                blockHeader.setBlockType(BlockHeader.BlockType.RAW_BLOCK);
+                blockHeader.setBlockSize(read);
+            }
+
+            blockHeader.encode(out);
+
+            if (success)
+                out.copyMemory(rao.getOutForCopy());
+            else
+                out.copyMemory(rai, read);
+
+            remaining -= read;
+        }
+    }
 
     private static void writeMagic(Out out) {
         out.writeDword(MAGIC_NUMBER);
     }
-
-    private final In in;
-    private final int compressionLevel;
 
     private static FrameHeader writeFrameHeader(Out out, CompressionParameters parameters, int contentSize) {
         FrameHeader frameHeader = FrameHeader.createWith(parameters.getWindowSize(), contentSize);
@@ -48,66 +110,6 @@ public class ZstdFrameCompressor {
     private static void writeChecksum(Out out, long checksum, FrameHeader frameHeader) {
         if (frameHeader.isHasChecksum())
             out.writeDword((int) checksum);
-    }
-
-    public void compress(Out out) throws IOException {
-        int contentSize = in.available();
-        CompressionParameters parameters = CompressionParameters.compute(compressionLevel, contentSize);
-
-        writeMagic(out);
-        FrameHeader frameHeader = writeFrameHeader(out, parameters, contentSize);
-        long checksum = compressFrame(out, parameters, contentSize);
-        writeChecksum(out, checksum, frameHeader);
-    }
-
-    private long compressFrame(Out out, CompressionParameters parameters, int contentSize) throws IOException {
-        int remaining = contentSize;
-
-        CompressionContext context = new CompressionContext(parameters, contentSize);
-        BlockHeader blockHeader = new BlockHeader();
-        // a block is compressed into this buffer first; it is copied to out only when the block is really compressed
-        ByteArrayRandomAccess barao = new ByteArrayRandomAccess(parameters.getBlockSize());
-        ByteArrayRandomAccessIn2 barai = new ByteArrayRandomAccessIn2(parameters.getWindowSize(),
-                                                                      parameters.getBlockSize());
-        XXHash64In hashIn = new XXHash64In(in);
-
-        while (remaining > 0) {
-            int delta = barai.slide();
-            if (delta > 0)
-                context.blockCompressionState.rebase(delta);
-
-            int read = barai.fill(hashIn, Math.min(parameters.getBlockSize(), remaining));
-            if (read <= 0)
-                break;
-
-            blockHeader.setLastBlock(read >= remaining);
-            barao.reset();
-            barao.setLimit(read);
-
-            // matching moves offs through the window; the block still starts where fill left it
-            int blockStart = barai.getOffs();
-            boolean success = compressBlock(barao, context, barai);
-            barai.setOffs(blockStart);
-
-            if (success) {
-                blockHeader.setBlockType(BlockHeader.BlockType.COMPRESSED_BLOCK);
-                blockHeader.setBlockSize(barao.getOffs());
-            } else {
-                blockHeader.setBlockType(BlockHeader.BlockType.RAW_BLOCK);
-                blockHeader.setBlockSize(read);
-            }
-
-            blockHeader.encode(out);
-
-            if (success)
-                out.copyMemory(barao.getOutForCopy());
-            else
-                out.copyMemory(barai, read);
-
-            remaining -= read;
-        }
-
-        return hashIn.getChecksum();
     }
 
     private static boolean compressBlock(RandomAccess out, CompressionContext context, RandomAccess in)
