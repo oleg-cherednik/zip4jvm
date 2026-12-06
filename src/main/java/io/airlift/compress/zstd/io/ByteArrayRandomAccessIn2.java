@@ -24,31 +24,25 @@ import static io.airlift.compress.zstd.model.Constants.SIZE_OF_QWORD;
  * @since 17.11.2026
  */
 @Getter
-public final class ByteArrayRandomAccessIn2 {
+public final class ByteArrayRandomAccessIn2 extends ByteArrayRandomAccess {
 
-    private final byte[] buf;
     private final int windowSize;
     private final int blockMaxSize;
 
     /** End of valid data / next fill index. */
-    private int pos;
+    private long pos1;
     /** Start of the current block inside {@link #buf}. */
     private int blockStart;
 
-    /** Cursor for {@link #getByte()} / {@link #getInt()} / {@link #getLong()}. */
-    @Setter
-    private int offs;
     /** Bytes in the current block ({@code limit - blockStart}). */
-    @Setter
     private int size;
     /** End of the current block ({@code blockStart + size}). */
-    @Setter
-    private int limit;
+    private int limit1;
 
     public ByteArrayRandomAccessIn2(int windowSize, int blockMaxSize) {
+        super(windowSize + blockMaxSize);
         this.windowSize = windowSize;
         this.blockMaxSize = blockMaxSize;
-        buf = new byte[windowSize + blockMaxSize];
     }
 
     /**
@@ -56,74 +50,48 @@ public final class ByteArrayRandomAccessIn2 {
      * delta (0 if no slide), so hash tables can be rebased.
      */
     public int slide() {
-        if (pos + blockMaxSize <= buf.length || pos <= windowSize)
+        if (pos1 + blockMaxSize <= buf.length || pos1 <= windowSize)
             return 0;
 
-        int delta = pos - windowSize;
+        int delta = (int) pos1 - windowSize;
         System.arraycopy(buf, delta, buf, 0, windowSize);
-        pos = windowSize;
+        pos1 = windowSize;
         blockStart = Math.max(0, blockStart - delta);
         offs = Math.max(0, offs - delta);
-        limit = Math.max(0, limit - delta);
+        limit1 = Math.max(0, limit1 - delta);
         return delta;
     }
 
     /**
-     * Appends up to {@code want} bytes from {@code in} at {@link #pos}. Sets the current block view to the newly
+     * Appends up to {@code want} bytes from {@code in} at {@link #pos1}. Sets the current block view to the newly
      * read range. Returns the number of bytes read (0 at EOF).
      */
     public int fill(In in, int want) throws IOException {
-        int toRead = Math.min(want, buf.length - pos);
+        int toRead = Math.min(want, buf.length - (int) pos1);
         if (toRead <= 0)
             return 0;
 
-        int read = in.read(buf, pos, toRead);
+        int read = in.read(buf, (int) pos1, toRead);
 
         if (read <= 0)
             return 0;
 
-        blockStart = pos;
-        pos += read;
+        blockStart = (int) pos1;
+        pos1 += read;
         offs = blockStart;
         size = read;
-        limit = blockStart + read;
+        limit1 = blockStart + read;
         return read;
     }
 
     public int available() {
-        return limit - offs;
-    }
-
-    public int getByte() {
-        int res = buf[offs] & 0xFF;
-        offs += SIZE_OF_BYTE;
-        return res;
-    }
-
-    public int getInt() {
-        long val = 0;
-
-        for (int i = 0; i < SIZE_OF_DWORD; i++)
-            val = ((long) (buf[offs + i] & 0xFF) << 8 * i) | val;
-
-        offs += SIZE_OF_DWORD;
-        return (int) val;
-    }
-
-    public long getLong() {
-        long val = 0;
-
-        for (int i = 0; i < SIZE_OF_QWORD; i++)
-            val = ((long) (buf[offs + i] & 0xFF) << 8 * i) | val;
-
-        offs += SIZE_OF_QWORD;
-        return val;
+        return limit1 - blockStart;
     }
 
     @Override
     public String toString() {
         return String.format("pos: %s, blockStart: %s, offs: %s, size: %s, limit: %s",
-                             pos, blockStart, offs, size, limit);
+                             pos1, blockStart, offs, size, limit1);
     }
 
 }

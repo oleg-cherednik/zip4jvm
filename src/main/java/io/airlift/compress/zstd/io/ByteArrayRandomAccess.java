@@ -24,10 +24,10 @@ public class ByteArrayRandomAccess implements RandomAccess {
 
     private static final int OFFS_ZERO = 0;
 
-    @Getter(AccessLevel.NONE)
+    @Getter//(AccessLevel.NONE)
     @Setter(AccessLevel.NONE)
-    private final byte[] buf;
-    private int offs;
+    protected final byte[] buf;
+    protected int offs;
     private int limit;
 
     public ByteArrayRandomAccess(int limit) {

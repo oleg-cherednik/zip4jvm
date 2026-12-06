@@ -84,7 +84,7 @@ public class ZstdFrameCompressor {
 
             // raIn shares the window buffer; offs and limit are a cursor, so point them at this block
             raIn.setOffs(barai.getBlockStart());
-            raIn.setLimit(barai.getLimit());
+            raIn.setLimit(barai.getLimit1());
 
             blockHeader.setLastBlock(read >= remaining);
             barao.reset();
