@@ -14,7 +14,6 @@
 package io.airlift.compress.zstd.compress;
 
 import io.airlift.compress.zstd.In;
-import io.airlift.compress.zstd.io.ByteArrayRandomAccessIn;
 import io.airlift.compress.zstd.io.RandomAccess;
 import io.airlift.compress.zstd.model.Constants;
 
@@ -241,18 +240,6 @@ class DoubleFastBlockCompressor implements BlockCompressor {
         return count;
     }
 
-    private static int hash(ByteArrayRandomAccessIn in, int bits, int matchSearchLength) {
-        if (matchSearchLength == 5)
-            return hash5(in.getLong(), bits);
-        if (matchSearchLength == 6)
-            return hash6(in.getLong(), bits);
-        if (matchSearchLength == 7)
-            return hash7(in.getLong(), bits);
-        if (matchSearchLength == 8)
-            return hash8(in.getLong(), bits);
-        return hash4(in.getInt(), bits);
-    }
-
     private static int hash(In in, int bits, int matchSearchLength) {
         if (matchSearchLength == 5)
             return hash5(in.readQword(), bits);
@@ -263,14 +250,6 @@ class DoubleFastBlockCompressor implements BlockCompressor {
         if (matchSearchLength == 8)
             return hash8(in.readQword(), bits);
         return hash4((int) in.readDword(), bits);
-    }
-
-    /**
-     * Hashes 8 bytes at {@code offs}. NOTE: in offs is moved.
-     */
-    private static int hash8(ByteArrayRandomAccessIn in, int offs, int bits) {
-        in.setOffs(offs);
-        return hash8(in.getLong(), bits);
     }
 
     private static int hash8(RandomAccess in, int offs, int bits) {
@@ -285,10 +264,6 @@ class DoubleFastBlockCompressor implements BlockCompressor {
 
     private static int hash8(In in, int bits) {
         return hash8(in.readQword(), bits);
-    }
-
-    private static int hash8(ByteArrayRandomAccessIn in, int bits) {
-        return hash8(in.getLong(), bits);
     }
 
     /**
@@ -306,23 +281,6 @@ class DoubleFastBlockCompressor implements BlockCompressor {
         in.setOffs(offs);
 
         return a == b;
-    }
-
-    private static boolean isIntEqual(ByteArrayRandomAccessIn in, int offsA, int offsB) {
-        in.setOffs(offsA);
-        int a = in.getInt();
-        in.setOffs(offsB);
-        return a == in.getInt();
-    }
-
-    /**
-     * Compares 8 bytes at {@code offsA} and {@code offsB}. NOTE: in offs is moved.
-     */
-    private static boolean isLongEqual(ByteArrayRandomAccessIn in, int offsA, int offsB) {
-        in.setOffs(offsA);
-        long a = in.getLong();
-        in.setOffs(offsB);
-        return a == in.getLong();
     }
 
     /**

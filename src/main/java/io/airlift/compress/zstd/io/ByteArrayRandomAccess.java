@@ -131,12 +131,6 @@ public class ByteArrayRandomAccess implements RandomAccess {
     }
 
     @Override
-    public void copyMemory(ByteArrayRandomAccessIn in, int size) {
-        System.arraycopy(in.getBuf(), in.getOffs(), buf, offs, size);
-        offs += size;
-    }
-
-    @Override
     public void copyMemory(ByteArrayRandomAccessIn2 in, int size) {
         System.arraycopy(in.getBuf(), in.getOffs(), buf, offs, size);
         offs += size;
