@@ -2,13 +2,8 @@ package io.airlift.compress.zstd.io;
 
 import io.airlift.compress.zstd.In;
 import lombok.Getter;
-import lombok.Setter;
 
 import java.io.IOException;
-
-import static io.airlift.compress.zstd.model.Constants.SIZE_OF_BYTE;
-import static io.airlift.compress.zstd.model.Constants.SIZE_OF_DWORD;
-import static io.airlift.compress.zstd.model.Constants.SIZE_OF_QWORD;
 
 /**
  * Sliding input window for block compression: history ({@code <= windowSize}) followed by the current block
@@ -31,13 +26,9 @@ public final class ByteArrayRandomAccessIn2 extends ByteArrayRandomAccess {
 
     /** End of valid data / next fill index. */
     private long pos1;
-    /** Start of the current block inside {@link #buf}. */
-    private int blockStart;
 
     /** Bytes in the current block ({@code limit - blockStart}). */
     private int size;
-    /** End of the current block ({@code blockStart + size}). */
-    private int limit1;
 
     public ByteArrayRandomAccessIn2(int windowSize, int blockMaxSize) {
         super(windowSize + blockMaxSize);
@@ -56,9 +47,8 @@ public final class ByteArrayRandomAccessIn2 extends ByteArrayRandomAccess {
         int delta = (int) pos1 - windowSize;
         System.arraycopy(buf, delta, buf, 0, windowSize);
         pos1 = windowSize;
-        blockStart = Math.max(0, blockStart - delta);
         offs = Math.max(0, offs - delta);
-        limit1 = Math.max(0, limit1 - delta);
+        limit = Math.max(0, limit - delta);
         return delta;
     }
 
@@ -76,22 +66,21 @@ public final class ByteArrayRandomAccessIn2 extends ByteArrayRandomAccess {
         if (read <= 0)
             return 0;
 
-        blockStart = (int) pos1;
+        offs = (int) pos1;
         pos1 += read;
-        offs = blockStart;
         size = read;
-        limit1 = blockStart + read;
+        limit = offs + read;
         return read;
     }
 
     public int available() {
-        return limit1 - blockStart;
+        return limit - offs;
     }
 
     @Override
     public String toString() {
         return String.format("pos: %s, blockStart: %s, offs: %s, size: %s, limit: %s",
-                             pos1, blockStart, offs, size, limit1);
+                             pos1, offs, offs, size, limit);
     }
 
 }

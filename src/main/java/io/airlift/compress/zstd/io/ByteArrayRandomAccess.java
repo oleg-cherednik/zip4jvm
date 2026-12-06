@@ -28,7 +28,7 @@ public class ByteArrayRandomAccess implements RandomAccess {
     @Setter(AccessLevel.NONE)
     protected final byte[] buf;
     protected int offs;
-    private int limit;
+    protected int limit;
 
     public ByteArrayRandomAccess(int limit) {
         this(new byte[limit], 0, limit);
