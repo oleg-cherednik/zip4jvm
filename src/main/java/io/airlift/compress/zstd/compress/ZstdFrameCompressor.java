@@ -61,14 +61,14 @@ public class ZstdFrameCompressor {
     }
 
     private XXHash64 compressFrame(Out out, CompressionParameters parameters, int contentSize) throws IOException {
-        int blockSize = Math.min(MAX_BLOCK_SIZE, parameters.getWindowSize());
         int remaining = contentSize;
 
         CompressionContext context = new CompressionContext(parameters, contentSize);
         BlockHeader blockHeader = new BlockHeader();
         // a block is compressed into this buffer first; it is copied to out only when the block is really compressed
-        ByteArrayRandomAccess barao = new ByteArrayRandomAccess(blockSize);
-        ByteArrayRandomAccessIn barai = new ByteArrayRandomAccessIn(parameters.getWindowSize(), blockSize);
+        ByteArrayRandomAccess barao = new ByteArrayRandomAccess(parameters.getBlockSize());
+        ByteArrayRandomAccessIn barai = new ByteArrayRandomAccessIn(parameters.getWindowSize(),
+                                                                    parameters.getBlockSize());
         ByteArrayRandomAccess raIn = new ByteArrayRandomAccess(barai.getBuf(), 0, 0);
         XXHash64 checksum = new XXHash64();
 
@@ -77,7 +77,7 @@ public class ZstdFrameCompressor {
             if (delta > 0)
                 context.blockCompressionState.rebase(delta);
 
-            int read = barai.fill(in, Math.min(blockSize, remaining));
+            int read = barai.fill(in, Math.min(parameters.getBlockSize(), remaining));
             if (read <= 0)
                 break;
 

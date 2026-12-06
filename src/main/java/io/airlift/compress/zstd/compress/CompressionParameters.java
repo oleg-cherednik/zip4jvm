@@ -17,6 +17,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
+import static io.airlift.compress.zstd.model.Constants.MAX_BLOCK_SIZE;
 import static io.airlift.compress.zstd.model.Constants.MAX_WINDOW_LOG;
 import static io.airlift.compress.zstd.model.Constants.MIN_WINDOW_LOG;
 import static io.airlift.compress.zstd.model.Util.cycleLog;
@@ -38,6 +39,7 @@ public class CompressionParameters {
     private final int targetLength; // acceptable match size for optimal parser (only) : larger == more compression, slower
     private final Strategy strategy;
     private final int windowSize;
+    private final int blockSize;
 
     private static final CompressionParameters[][] DEFAULT_COMPRESSION_PARAMETERS =
             {
@@ -214,6 +216,7 @@ public class CompressionParameters {
         this.targetLength = targetLength;
         this.strategy = strategy;
         windowSize = 1 << windowLog;
+        blockSize = Math.min(MAX_BLOCK_SIZE, windowSize);
     }
 
     public boolean isBypassCompression() {

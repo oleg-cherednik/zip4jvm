@@ -73,14 +73,6 @@ public final class ByteArrayRandomAccessIn {
         return window.getBuf();
     }
 
-    public int getWindowSize() {
-        return window.getWindowSize();
-    }
-
-    public int getBlockMaxSize() {
-        return window.getBlockMaxSize();
-    }
-
     public int getPos() {
         return window.getPos();
     }
