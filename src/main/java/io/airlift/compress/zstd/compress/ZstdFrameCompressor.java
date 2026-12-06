@@ -16,7 +16,7 @@ package io.airlift.compress.zstd.compress;
 import io.airlift.compress.zstd.In;
 import io.airlift.compress.zstd.Out;
 import io.airlift.compress.zstd.io.ByteArrayRandomAccess;
-import io.airlift.compress.zstd.io.ByteArrayRandomAccessIn;
+import io.airlift.compress.zstd.io.ByteArrayRandomAccessIn2;
 import io.airlift.compress.zstd.io.RandomAccess;
 import io.airlift.compress.zstd.model.BlockHeader;
 import io.airlift.compress.zstd.model.FrameHeader;
@@ -26,7 +26,6 @@ import lombok.RequiredArgsConstructor;
 import java.io.IOException;
 
 import static io.airlift.compress.zstd.model.Constants.MAGIC_NUMBER;
-import static io.airlift.compress.zstd.model.Constants.MAX_BLOCK_SIZE;
 import static io.airlift.compress.zstd.model.Constants.MIN_BLOCK_SIZE;
 
 @RequiredArgsConstructor
@@ -67,8 +66,8 @@ public class ZstdFrameCompressor {
         BlockHeader blockHeader = new BlockHeader();
         // a block is compressed into this buffer first; it is copied to out only when the block is really compressed
         ByteArrayRandomAccess barao = new ByteArrayRandomAccess(parameters.getBlockSize());
-        ByteArrayRandomAccessIn barai = new ByteArrayRandomAccessIn(parameters.getWindowSize(),
-                                                                    parameters.getBlockSize());
+        ByteArrayRandomAccessIn2 barai = new ByteArrayRandomAccessIn2(parameters.getWindowSize(),
+                                                                      parameters.getBlockSize());
         ByteArrayRandomAccess raIn = new ByteArrayRandomAccess(barai.getBuf(), 0, 0);
         XXHash64 checksum = new XXHash64();
 

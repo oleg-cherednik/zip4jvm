@@ -1,6 +1,7 @@
 package io.airlift.compress.zstd;
 
 import io.airlift.compress.zstd.io.ByteArrayRandomAccessIn;
+import io.airlift.compress.zstd.io.ByteArrayRandomAccessIn2;
 import io.airlift.compress.zstd.io.RandomAccess;
 
 import java.io.Closeable;
@@ -29,5 +30,7 @@ public interface Out extends Closeable {
     void copyMemory(RandomAccess rao) throws IOException;
 
     void copyMemory(ByteArrayRandomAccessIn in, int size);
+
+    void copyMemory(ByteArrayRandomAccessIn2 in, int size);
 
 }
