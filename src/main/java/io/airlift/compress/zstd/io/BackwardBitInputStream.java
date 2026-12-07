@@ -14,7 +14,7 @@ import static io.airlift.compress.zstd.model.Util.verify;
 @Getter
 public class BackwardBitInputStream {
 
-    private final BackwardDecorator in;
+    private final BackwardDecorator bd;
 
     private final int tableLog;
     private final byte[] symbols;
@@ -24,8 +24,8 @@ public class BackwardBitInputStream {
     private int bitsConsumed;
     private boolean overflow;
 
-    public BackwardBitInputStream(BackwardDecorator in, int tableLog, byte[] symbols, byte[] numbersOfBits) {
-        this.in = in;
+    public BackwardBitInputStream(BackwardDecorator bd, int tableLog, byte[] symbols, byte[] numbersOfBits) {
+        this.bd = bd;
         this.tableLog = tableLog;
         this.symbols = symbols;
         this.numbersOfBits = numbersOfBits;
@@ -33,10 +33,10 @@ public class BackwardBitInputStream {
     }
 
     public void init() {
-        int lastByte = in.getLastByte();
+        int lastByte = bd.getLastByte();
         verify(lastByte != 0, "Bitstream end mark not present");
 
-        int size = Math.min(in.getTotalBytes(), SIZE_OF_QWORD);
+        int size = Math.min(bd.getTotalBytes(), SIZE_OF_QWORD);
         bits = readTail(size);
         bitsConsumed = SIZE_OF_QWORD - highestBit(lastByte) + (SIZE_OF_QWORD - size) * 8;
     }
@@ -48,14 +48,14 @@ public class BackwardBitInputStream {
         }
 
         // offs is right before the loaded window, i.e. on the next byte to load
-        if (in.getOffs() < 0)
+        if (bd.getOffs() < 0)
             return true;
 
         // shift in a new byte for each fully consumed one, until the stream start is reached
         int bytes = bitsConsumed >>> 3; // divide by 8
 
-        for (; bytes > 0 && in.getOffs() >= 0; bytes--) {
-            bits = (bits << 8) | in.getByte();
+        for (; bytes > 0 && bd.getOffs() >= 0; bytes--) {
+            bits = (bits << 8) | bd.getByte();
             bitsConsumed -= 8;
         }
 
@@ -66,14 +66,14 @@ public class BackwardBitInputStream {
         long val = 0;
 
         for (int i = 0; i < size; i++)
-            val = (val << 8) | in.getByte();
+            val = (val << 8) | bd.getByte();
 
         return val;
     }
 
     public void decodeTail(Out out) {
         while (out.available() > 0) {
-            BackwardBitInputDecorator bbid = new BackwardBitInputDecorator(in, bits, bitsConsumed);
+            BackwardBitInputDecorator bbid = new BackwardBitInputDecorator(bd, bits, bitsConsumed);
             bitsConsumed = bbid.getBitsConsumed();
             bits = bbid.getBits();
 
@@ -88,7 +88,7 @@ public class BackwardBitInputStream {
             decodeSymbol(out);
 
         // all bytes are loaded (offs is right before the stream start) and all bits are consumed
-        verify(in.getOffs() < 0 && bitsConsumed == Long.SIZE, "Bit stream is not fully consumed");
+        verify(bd.getOffs() < 0 && bitsConsumed == Long.SIZE, "Bit stream is not fully consumed");
     }
 
     public void decodeSymbol(Out out) {

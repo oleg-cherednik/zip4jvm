@@ -34,18 +34,18 @@ public class FiniteStateEntropyForDecompress {
         return this;
     }
 
-    public void decompress(BackwardDecorator bbis, Out weights) {
-        verify(bbis.getTotalBytes() >= 1, "Bitstream is empty");
+    public void decompress(BackwardDecorator bd, Out weights) {
+        verify(bd.getTotalBytes() >= 1, "Bitstream is empty");
 
         // a stream shorter than SIZE_OF_LONG is read as is; getBitsConsumed() counts the missing bytes as consumed
-        long bits = readHead(bbis, Math.min(bbis.getTotalBytes(), SIZE_OF_QWORD));
-        int bitsConsumed = bbis.getBitsConsumed();
+        long bits = readHead(bd, Math.min(bd.getTotalBytes(), SIZE_OF_QWORD));
+        int bitsConsumed = bd.getBitsConsumed();
 
         // initialize first FSE stream
         int state1 = (int) peekBits(bitsConsumed, bits, table.log2Size);
-        bitsConsumed = bbis.getBitsConsumed() + table.log2Size;
+        bitsConsumed = bd.getBitsConsumed() + table.log2Size;
 
-        BackwardBitInputDecorator bbid1 = new BackwardBitInputDecorator(bbis, bits, bitsConsumed);
+        BackwardBitInputDecorator bbid1 = new BackwardBitInputDecorator(bd, bits, bitsConsumed);
         bits = bbid1.getBits();
         bitsConsumed = bbid1.getBitsConsumed();
 
@@ -53,7 +53,7 @@ public class FiniteStateEntropyForDecompress {
         int state2 = (int) peekBits(bitsConsumed, bits, table.log2Size);
         bitsConsumed += table.log2Size;
 
-        BackwardBitInputDecorator bbid2 = new BackwardBitInputDecorator(bbis, bits, bitsConsumed);
+        BackwardBitInputDecorator bbid2 = new BackwardBitInputDecorator(bd, bits, bitsConsumed);
         bits = bbid2.getBits();
         bitsConsumed = bbid2.getBitsConsumed();
 
@@ -81,7 +81,7 @@ public class FiniteStateEntropyForDecompress {
             state2 = (int) (table.newState[state2] + peekBits(bitsConsumed, bits, numberOfBits));
             bitsConsumed += numberOfBits;
 
-            BackwardBitInputDecorator bbid3 = new BackwardBitInputDecorator(bbis, bits, bitsConsumed);
+            BackwardBitInputDecorator bbid3 = new BackwardBitInputDecorator(bd, bits, bitsConsumed);
             boolean done = bbid3.isDone();
             bitsConsumed = bbid3.getBitsConsumed();
             bits = bbid3.getBits();
@@ -96,7 +96,7 @@ public class FiniteStateEntropyForDecompress {
             state1 = (int) (table.newState[state1] + peekBits(bitsConsumed, bits, numberOfBits));
             bitsConsumed += numberOfBits;
 
-            BackwardBitInputDecorator bbid4 = new BackwardBitInputDecorator(bbis, bits, bitsConsumed);
+            BackwardBitInputDecorator bbid4 = new BackwardBitInputDecorator(bd, bits, bitsConsumed);
             bitsConsumed = bbid4.getBitsConsumed();
             bits = bbid4.getBits();
 
@@ -110,7 +110,7 @@ public class FiniteStateEntropyForDecompress {
             state2 = (int) (table.newState[state2] + peekBits(bitsConsumed, bits, numberOfBits1));
             bitsConsumed += numberOfBits1;
 
-            BackwardBitInputDecorator bbid5 = new BackwardBitInputDecorator(bbis, bits, bitsConsumed);
+            BackwardBitInputDecorator bbid5 = new BackwardBitInputDecorator(bd, bits, bitsConsumed);
             bitsConsumed = bbid5.getBitsConsumed();
             bits = bbid5.getBits();
 
@@ -121,11 +121,11 @@ public class FiniteStateEntropyForDecompress {
         }
     }
 
-    private static long readHead(BackwardDecorator bbis, int size) {
+    private static long readHead(BackwardDecorator bd, int size) {
         long bits = 0;
 
         for (int i = 0; i < size; i++)
-            bits = (bits << 8) | bbis.getByte();
+            bits = (bits << 8) | bd.getByte();
 
         return bits;
     }

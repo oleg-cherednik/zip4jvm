@@ -26,7 +26,6 @@ import lombok.Getter;
 public class BackwardBitInputDecorator {
 
     private final BackwardDecorator bd;
-    private final long inOffs;
     private long bits;
     private int bitsConsumed;
     private boolean overflow;
@@ -34,7 +33,6 @@ public class BackwardBitInputDecorator {
 
     public BackwardBitInputDecorator(BackwardDecorator bd, long bits, int bitsConsumed) {
         this.bd = bd;
-        inOffs = bd.getLoOffs();
         this.bits = bits;
         this.bitsConsumed = bitsConsumed;
 
