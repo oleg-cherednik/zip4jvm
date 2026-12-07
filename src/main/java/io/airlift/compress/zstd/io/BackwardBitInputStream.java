@@ -37,7 +37,7 @@ public class BackwardBitInputStream {
         verify(lastByte != 0, "Bitstream end mark not present");
 
         int size = Math.min(bd.getTotalBytes(), SIZE_OF_QWORD);
-        bits = readTail(size);
+        bits = bd.readUpToQword(size);
         bitsConsumed = SIZE_OF_QWORD - highestBit(lastByte) + (SIZE_OF_QWORD - size) * 8;
     }
 
@@ -60,15 +60,6 @@ public class BackwardBitInputStream {
         }
 
         return bytes > 0;
-    }
-
-    private long readTail(int size) {
-        long val = 0;
-
-        for (int i = 0; i < size; i++)
-            val = (val << 8) | bd.getByte();
-
-        return val;
     }
 
     public void decodeTail(Out out) {

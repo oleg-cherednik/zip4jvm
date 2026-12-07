@@ -20,8 +20,6 @@ import java.io.IOException;
 
 import static io.airlift.compress.zstd.model.Constants.SIZE_OF_BYTE;
 import static io.airlift.compress.zstd.model.Constants.SIZE_OF_QWORD;
-import static io.airlift.compress.zstd.model.Util.highestBit;
-import static io.airlift.compress.zstd.model.Util.verify;
 
 /**
  * Copies a forward range from an {@link In} and reads it from the last byte back toward the first. Huffman
@@ -99,25 +97,13 @@ public class BackwardDecorator {
         return val;
     }
 
-    /**
-     * Returns how many high bits of a 64-bit container hold no payload. A later read skips that many bits and
-     * starts at the first useful bit. The cursor does not move.
-     * <p>
-     * The container is this range in little-endian order, zero-padded on the high side to eight bytes. Padding
-     * bytes of a range shorter than eight bytes count as consumed. In the last byte, the end mark (its highest
-     * 1-bit) and every 0-bit above it count as consumed too. A last byte of 0 has no end mark.
-     *
-     * @throws RuntimeException when the last byte is {@code 0}
-     */
-    public int getBitsConsumed() {
-        // the whole bitstream, zero-padded up to SIZE_OF_LONG so that the tail of a short stream
-        // can be read with a plain getLong() instead of a byte-by-byte special case
-        int lastByte = getLastByte();
-        verify(lastByte != 0, "Bitstream end mark not present");
+    public long readUpToQword(int size) {
+        long res = 0;
 
-        // padding bits of a stream shorter than SIZE_OF_LONG are consumed up front
-        int padding = Math.max(0, SIZE_OF_QWORD - buf.length);
-        return SIZE_OF_QWORD - highestBit(lastByte) + padding * 8;
+        for (int i = 0; i < size; i++)
+            res = (res << 8) | getByte();
+
+        return res;
     }
 
     // ---------- Object ----------

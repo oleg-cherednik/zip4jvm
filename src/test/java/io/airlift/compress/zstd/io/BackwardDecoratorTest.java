@@ -5,7 +5,6 @@ import org.testng.annotations.Test;
 import java.io.IOException;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * @author Oleg Cherednik
@@ -53,45 +52,12 @@ public class BackwardDecoratorTest {
         assertThat(bd.getByte()).isEqualTo(0x01);
     }
 
-    public void shouldCountInitialBitsFromTheEndMark() throws IOException {
-        assertThat(bitsConsumed(8, 0x01)).isEqualTo(8);
-        assertThat(bitsConsumed(8, 0x10)).isEqualTo(4);
-        assertThat(bitsConsumed(8, 0x80)).isEqualTo(1);
-        assertThat(bitsConsumed(9, 0x80)).isEqualTo(1);
-    }
-
-    public void shouldCountPaddingWhenStreamIsShorterThanEightBytes() throws IOException {
-        // one byte 0x01: 8 bits of that byte plus 7 bytes of high padding
-        assertThat(bitsConsumed(1, 0x01)).isEqualTo(64);
-        // three bytes, end mark in bit 7: 1 consumed bit plus 5 bytes of padding
-        assertThat(bitsConsumed(3, 0x80)).isEqualTo(41);
-        // seven bytes, highest set bit is bit 4: 4 consumed bits plus 1 byte of padding
-        assertThat(bitsConsumed(7, 0x10)).isEqualTo(12);
-    }
-
-    public void shouldRejectStreamWhoseLastByteIsZero() throws IOException {
-        byte[] data = { 0x11, 0x22, 0x00 };
-        BackwardDecorator bd = new BackwardDecorator(source(data), data.length);
-
-        assertThatThrownBy(bd::getBitsConsumed)
-                .isInstanceOf(RuntimeException.class)
-                .hasMessage("Bitstream end mark not present");
-    }
-
     public void shouldNotMoveCursorWhenCountingConsumedBits() throws IOException {
         byte[] data = { 0x11, 0x22, (byte) 0x80 };
         BackwardDecorator bd = new BackwardDecorator(source(data), data.length);
 
-        assertThat(bd.getBitsConsumed()).isEqualTo(41);
         assertThat(bd.getOffs()).isEqualTo(data.length - 1);
         assertThat(bd.getByte()).isEqualTo(0x80);
-        assertThat(bd.getBitsConsumed()).isEqualTo(41);
-    }
-
-    private static int bitsConsumed(int length, int lastByte) throws IOException {
-        byte[] data = new byte[length];
-        data[length - 1] = (byte) lastByte;
-        return new BackwardDecorator(source(data), length).getBitsConsumed();
     }
 
     private static ByteArrayRandomAccess source(byte[] data) {
