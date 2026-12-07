@@ -13,7 +13,11 @@
  */
 package io.airlift.compress.zstd.model;
 
-public class Constants {
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
+
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
+public final class Constants {
 
     public static final int SIZE_OF_BYTE = 1;
     public static final int SIZE_OF_WORD = 2;
@@ -56,6 +60,4 @@ public class Constants {
             4, 4, 5, 7, 8, 9, 10, 11,
             12, 13, 14, 15, 16 };
 
-    private Constants() {
-    }
 }

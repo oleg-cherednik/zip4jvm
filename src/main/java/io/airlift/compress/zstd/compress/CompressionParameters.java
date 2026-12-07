@@ -13,6 +13,7 @@
  */
 package io.airlift.compress.zstd.compress;
 
+import io.airlift.compress.zstd.io.RandomAccess;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
@@ -153,13 +154,12 @@ public class CompressionParameters {
                     }
             };
 
-    @Getter
     @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
     public enum Strategy {
         // from faster to stronger
 
         // YC: fast is a "single probe" strategy : at every position, we attempt to find a match, and give up if we don't find any. similar to lz4.
-        FAST(BlockCompressor.UNSUPPORTED),
+        FAST,
 
         // YC: double_fast is a 2 attempts strategies. They are not symmetrical by the way. One attempt is "normal" while the second one looks for "long matches". It was
         // empirically found that this was the best trade off. As can be guessed, it's slower than single-attempt, but find more and better matches, so compresses better.
@@ -168,35 +168,46 @@ public class CompressionParameters {
         // YC: greedy uses a hash chain strategy. Every position is hashed, and all positions with same hash are chained. The algorithm goes through all candidates. There are
         // diminishing returns in going deeper and deeper, so after a nb of attempts (which can be selected), it abandons the search. The best (longest) match wins. If there is
         // one winner, it's immediately encoded.
-        GREEDY(BlockCompressor.UNSUPPORTED),
+        GREEDY,
 
         // YC: lazy will do something similar to greedy, but will not encode immediately. It will search again at next position, in case it would find something better.
         // It's actually fairly common to have a small match at position p hiding a more worthy one at position p+1. This obviously increases the search workload. But the
         // resulting compressed stream generally contains larger matches, hence compresses better.
-        LAZY(BlockCompressor.UNSUPPORTED),
+        LAZY,
 
         // YC: lazy2 is same as lazy, but deeper. It will search at P, P+1 and then P+2 in case it would find something even better. More workload. Better matches.
-        LAZY2(BlockCompressor.UNSUPPORTED),
+        LAZY2,
 
         // YC: btlazy2 is like lazy2, but trades the hash chain for a binary tree. This becomes necessary, as the nb of attempts becomes prohibitively expensive. The binary tree
         // complexity increases with log of search depth, instead of proportionally with search depth. So searching deeper in history quickly becomes the dominant operation.
         // btlazy2 cuts into that. But it costs 2x more memory. It's also relatively "slow", even when trying to cut its parameters to make it perform faster. So it's really
         // a high compression strategy.
-        BTLAZY2(BlockCompressor.UNSUPPORTED),
+        BTLAZY2,
 
         // YC: btopt is, well, a hell of lot more complex.
         // It will compute and find multiple matches per position, will dynamically compare every path from point P to P+N, reverse the graph to find cheapest path, iterate on
         // batches of overlapping matches, etc. It's much more expensive. But the compression ratio is also much better.
-        BTOPT(BlockCompressor.UNSUPPORTED),
+        BTOPT,
 
         // YC: btultra is about the same, but doesn't cut as many corners (btopt "abandons" more quickly unpromising little gains). Slower, stronger.
-        BTULTRA(BlockCompressor.UNSUPPORTED);
+        BTULTRA;
 
         private final BlockCompressor compressor;
+        @Getter
         private final int minLog;
+
+        Strategy() {
+            this(null);
+        }
 
         Strategy(BlockCompressor compressor) {
             this(compressor, 6);
+        }
+
+        public int compressBlock(RandomAccess in, CompressionContext context) {
+            if (compressor == null)
+                throw new UnsupportedOperationException();
+            return compressor.compressBlock(in, context);
         }
 
     }
@@ -254,12 +265,11 @@ public class CompressionParameters {
 
         int cycleLog = cycleLog(chainLog, strategy);
         if (cycleLog > windowLog) {
-            chainLog -= (cycleLog - windowLog);
+            chainLog -= cycleLog - windowLog;
         }
 
-        if (windowLog < MIN_WINDOW_LOG) {
+        if (windowLog < MIN_WINDOW_LOG)
             windowLog = MIN_WINDOW_LOG;
-        }
 
         return new CompressionParameters(windowLog, chainLog, hashLog, searchLog, searchLength, targetLength, strategy);
     }

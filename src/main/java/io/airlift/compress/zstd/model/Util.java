@@ -14,11 +14,11 @@
 package io.airlift.compress.zstd.model;
 
 import io.airlift.compress.zstd.compress.CompressionParameters;
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
 
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class Util {
-
-    private Util() {
-    }
 
     public static int highestBit(int value) {
         return 31 - Integer.numberOfLeadingZeros(value);
@@ -55,7 +55,7 @@ public final class Util {
             throw new IllegalArgumentException("Not supported. RLE should be used instead"); // TODO
         }
 
-        int minBitsSrc = highestBit((inputSize - 1)) + 1;
+        int minBitsSrc = highestBit(inputSize - 1) + 1;
         int minBitsSymbols = highestBit(maxSymbolValue) + 2;
         return Math.min(minBitsSrc, minBitsSymbols);
     }

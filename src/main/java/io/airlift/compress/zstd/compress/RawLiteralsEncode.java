@@ -13,7 +13,7 @@ import java.io.IOException;
  * @since 13.11.2026
  */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
-public final class RawLiteralsEncode {
+final class RawLiteralsEncode {
 
     public static void encode(Out out, RandomAccess in) throws IOException {
         LiteralsSectionHeader.RawRle header = LiteralsSectionHeader.createForRaw();

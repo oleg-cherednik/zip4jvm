@@ -24,7 +24,7 @@ public class ByteArrayRandomAccess implements RandomAccess {
 
     private static final int OFFS_ZERO = 0;
 
-    @Getter//(AccessLevel.NONE)
+    @Getter(AccessLevel.NONE)
     @Setter(AccessLevel.NONE)
     protected final byte[] buf;
     protected int offs;
@@ -125,15 +125,11 @@ public class ByteArrayRandomAccess implements RandomAccess {
     }
 
     @Override
-    public void copyMemory(RandomAccess rao) throws IOException {
-        int nowRead = rao.read(buf, offs, rao.available());
-        offs += nowRead;
-    }
+    public void copyMemory(RandomAccess rao, int size) throws IOException {
+        int nowRead = rao.read(buf, offs, size);
 
-    @Override
-    public void copyMemory(SlideWindowByteArrayRandomAccess in, int size) {
-        System.arraycopy(in.getBuf(), in.getOffs(), buf, offs, size);
-        offs += size;
+        if (nowRead >= 0)
+            offs += nowRead;
     }
 
     // ---------- RandomAccessOut ----------

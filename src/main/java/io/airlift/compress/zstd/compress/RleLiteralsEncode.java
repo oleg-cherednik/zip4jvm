@@ -11,7 +11,7 @@ import lombok.NoArgsConstructor;
  * @since 12.11.2026
  */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
-public final class RleLiteralsEncode {
+final class RleLiteralsEncode {
 
     public static void encode(Out out, RandomAccess in) {
         LiteralsSectionHeader.RawRle header = LiteralsSectionHeader.createForRle();

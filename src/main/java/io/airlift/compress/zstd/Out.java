@@ -1,7 +1,6 @@
 package io.airlift.compress.zstd;
 
 import io.airlift.compress.zstd.io.RandomAccess;
-import io.airlift.compress.zstd.io.SlideWindowByteArrayRandomAccess;
 
 import java.io.Closeable;
 import java.io.IOException;
@@ -24,8 +23,10 @@ public interface Out extends Closeable {
 
     void writeDword(long x);
 
-    void copyMemory(RandomAccess rao) throws IOException;
+    default void copyMemory(RandomAccess rao) throws IOException {
+        copyMemory(rao, rao.available());
+    }
 
-    void copyMemory(SlideWindowByteArrayRandomAccess in, int size);
+    void copyMemory(RandomAccess rao, int size) throws IOException;
 
 }

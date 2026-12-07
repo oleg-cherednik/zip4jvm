@@ -16,7 +16,7 @@ package io.airlift.compress.zstd.compress;
 import lombok.Getter;
 
 @Getter
-public class BlockCompressionState {
+class BlockCompressionState {
 
     private final Table hashTable;
     private final Table chainTable;
@@ -32,9 +32,7 @@ public class BlockCompressionState {
         chainTable.reset();
     }
 
-    public void enforceMaxDistance(long inputLimit, int maxDistance) {
-        int newOffs = (int) inputLimit - maxDistance;
-
+    public void enforceMaxDistance(int newOffs) {
         if (windowBaseOffs < newOffs)
             windowBaseOffs = newOffs;
     }

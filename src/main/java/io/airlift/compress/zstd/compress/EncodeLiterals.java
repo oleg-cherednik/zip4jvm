@@ -17,7 +17,7 @@ import java.io.IOException;
  * @since 08.11.2026
  */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
-public final class EncodeLiterals {
+final class EncodeLiterals {
 
     private static final int MINIMUM_LITERALS_SIZE = 63;
     // the maximum table log allowed for literal encoding per RFC 8478, section 4.2.1

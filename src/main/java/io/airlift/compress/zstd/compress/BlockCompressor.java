@@ -17,10 +17,6 @@ import io.airlift.compress.zstd.io.RandomAccess;
 
 interface BlockCompressor {
 
-    BlockCompressor UNSUPPORTED = (in, context) -> {
-        throw new UnsupportedOperationException();
-    };
-
     int compressBlock(RandomAccess in, CompressionContext context);
 
 }

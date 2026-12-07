@@ -123,10 +123,10 @@ public class ZstdFrameCompressor {
 
         final int offs = out.getOffs();
 
-        context.blockCompressionState.enforceMaxDistance(in.getLimit(), context.parameters.getWindowSize());
+        context.blockCompressionState.enforceMaxDistance(in.getLimit() - context.parameters.getWindowSize());
         context.sequenceStore.reset();
 
-        int lastLiteralsSize = context.parameters.getStrategy().getCompressor().compressBlock(in, context);
+        int lastLiteralsSize = context.parameters.getStrategy().compressBlock(in, context);
         int lastLiteralsAddress = in.getLimit() - lastLiteralsSize;
 
         // append [lastLiteralsAddress .. lastLiteralsSize] to sequenceStore literals buffer

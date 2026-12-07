@@ -117,7 +117,7 @@ public class FiniteStateEntropyForCompress {
                 short probability = (short) ((counts[symbol] * step) >>> scale);
                 if (probability < 8) {
                     long restToBeat = vstep * REST_TO_BEAT[probability];
-                    long delta = counts[symbol] * step - (((long) probability) << scale);
+                    long delta = counts[symbol] * step - ((long) probability << scale);
                     if (delta > restToBeat) {
                         probability++;
                     }
@@ -302,7 +302,7 @@ public class FiniteStateEntropyForCompress {
             }
 
             int count = normalizedCounts[symbol++];
-            int max = (2 * threshold - 1) - remaining;
+            int max = 2 * threshold - 1 - remaining;
             remaining -= count < 0 ? -count : count;
             count++;   /* +1 for extra accuracy */
             if (count >= threshold) {
