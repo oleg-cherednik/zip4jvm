@@ -24,9 +24,9 @@ import static io.airlift.compress.zstd.model.Util.highestBit;
 import static io.airlift.compress.zstd.model.Util.verify;
 
 /**
- * Bit streams are encoded as a byte-aligned little-endian stream. Thus, bits are laid out
- * in the following manner, and the stream is read from right to left.
- * <p>
+ * Bit streams are encoded as a byte-aligned little-endian stream. Thus, bits
+ * are laid out in the following manner, and the stream is read from right to
+ * left.
  * <p>
  * ... [16 17 18 19 20 21 22 23] [8 9 10 11 12 13 14 15] [0 1 2 3 4 5 6 7]
  */
@@ -35,19 +35,21 @@ public class BackwardDecorator {
 
     private final byte[] buf;
     private final long loOffs;
-    private final int totalBytes;
     private int offs;
 
     public BackwardDecorator(In in, int totalBytes) throws IOException {
-        this.totalBytes = totalBytes;
         loOffs = in.getPos();
         buf = new byte[totalBytes];
         offs = buf.length - 1;
         in.read(buf, 0, totalBytes);
     }
 
+    public int getTotalBytes() {
+        return buf.length;
+    }
+
     public int getLastByte() {
-        return buf[totalBytes - 1] & 0xFF;
+        return buf[buf.length - 1] & 0xFF;
     }
 
     public int getByte() {

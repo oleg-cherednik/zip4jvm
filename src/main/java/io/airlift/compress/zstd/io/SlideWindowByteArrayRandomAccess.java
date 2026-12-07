@@ -7,7 +7,7 @@ import java.io.IOException;
 
 /**
  * Sliding input window for block compression: history ({@code <= windowSize}) followed by the current block
- * ({@code <= blockMaxSize}). Filled sequentially from {@link In}; match finders use random access inside
+ * ({@code <= blockSize}). Filled sequentially from {@link In}; match finders use random access inside
  * {@link #buf}.
  *
  * <pre>
@@ -22,15 +22,15 @@ import java.io.IOException;
 public final class SlideWindowByteArrayRandomAccess extends ByteArrayRandomAccess {
 
     private final int windowSize;
-    private final int blockMaxSize;
+    private final int blockSize;
 
     /** End of valid data / next fill index. */
     private long pos1;
 
-    public SlideWindowByteArrayRandomAccess(int windowSize, int blockMaxSize) {
-        super(windowSize + blockMaxSize);
+    public SlideWindowByteArrayRandomAccess(int windowSize, int blockSize) {
+        super(windowSize + blockSize);
         this.windowSize = windowSize;
-        this.blockMaxSize = blockMaxSize;
+        this.blockSize = blockSize;
     }
 
     /**
@@ -38,7 +38,7 @@ public final class SlideWindowByteArrayRandomAccess extends ByteArrayRandomAcces
      * delta (0 if no slide), so hash tables can be rebased.
      */
     public int slide() {
-        if (pos1 + blockMaxSize <= buf.length || pos1 <= windowSize)
+        if (pos1 + blockSize <= buf.length || pos1 <= windowSize)
             return 0;
 
         int delta = (int) pos1 - windowSize;
