@@ -38,8 +38,8 @@ public class BackwardDecorator {
     private int offs;
 
     public BackwardDecorator(In in, int totalBytes) throws IOException {
-        loOffs = in.getPos();
         buf = new byte[totalBytes];
+        loOffs = in.getPos();
         offs = buf.length - 1;
         in.read(buf, 0, totalBytes);
     }
@@ -77,6 +77,8 @@ public class BackwardDecorator {
         int padding = Math.max(0, SIZE_OF_QWORD - buf.length);
         return SIZE_OF_QWORD - highestBit(lastByte) + padding * 8;
     }
+
+    // ---------- Object ----------
 
     @Override
     public String toString() {
