@@ -139,7 +139,7 @@ public class HuffmanDecompressor {
         BitBackwardWindowFoo bbs = BitBackwardWindowFoo.create(bd, tableLog, symbols, numbersOfBits);
 
         while (out.available() >= 4) {
-            if (bbs.load())
+            if (loadUntilByteBoundary(bbs))
                 break;
 
             bbs.decodeSymbol(out);
@@ -175,22 +175,22 @@ public class HuffmanDecompressor {
         RandomAccess out4 = rao.slice(offsSegment4, rao.available());
 
         while (rao.available() >= 8) {
-            // 4 * 4 per loop
+            if (loadUntilByteBoundary(bbs1))
+                break;
+            if (loadUntilByteBoundary(bbs2))
+                break;
+            if (loadUntilByteBoundary(bbs3))
+                break;
+            if (loadUntilByteBoundary(bbs4))
+                break;
+
+            // 4 * 4 per loop; each symbol is at most 12 bits, and the reloads above leave 57 bits free
             for (int i = 0; i < 4; i++) {
                 bbs1.decodeSymbol(out1);
                 bbs2.decodeSymbol(out2);
                 bbs3.decodeSymbol(out3);
                 bbs4.decodeSymbol(out4);
             }
-
-            if (bbs1.load())
-                break;
-            if (bbs2.load())
-                break;
-            if (bbs3.load())
-                break;
-            if (bbs4.load())
-                break;
         }
 
         verify(out1.getOffs() <= offsSegment2, "Input is corrupted");
@@ -201,6 +201,20 @@ public class HuffmanDecompressor {
         bbs2.decodeTail(out2);
         bbs3.decodeTail(out3);
         bbs4.decodeTail(out4);
+    }
+
+    /**
+     * {@link BitBackwardWindow#load()} shifts in one byte. Repeat until fewer than eight bits are consumed,
+     * so the following symbols fit in the register.
+     *
+     * @return {@code true} when a byte is still required and the stream has none left
+     */
+    private static boolean loadUntilByteBoundary(BitBackwardWindowFoo stream) {
+        while (stream.getBitsConsumed() >= 8)
+            if (stream.load())
+                return true;
+
+        return false;
     }
 
     private BitBackwardWindowFoo createStream(In in, int totalBytes) throws IOException {

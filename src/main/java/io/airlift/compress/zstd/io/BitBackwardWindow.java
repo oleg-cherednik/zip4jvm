@@ -2,24 +2,21 @@ package io.airlift.compress.zstd.io;
 
 import lombok.Getter;
 
-import static io.airlift.compress.zstd.model.Constants.SIZE_OF_QWORD;
 import static io.airlift.compress.zstd.model.Util.highestBit;
 
 /**
- * A 64-bit window over a {@link BackwardIn}.
+ * A 64-bit register over a {@link BackwardIn}. Each read takes one byte, from the end of the range toward
+ * the start.
  * <p>
- * {@link #init()} loads at most eight bytes and sets {@link #bitsConsumed} so
- * the first read starts on the first payload bit. {@link #load()} shifts earlier
- * bytes in as whole bytes are consumed.
+ * {@link #init()} loads the last byte and sets {@link #bitsConsumed} so the first read starts on the first
+ * payload bit. The other seven bytes of the register count as consumed until {@link #load()} shifts them in,
+ * one byte at a time.
  *
  * @author Oleg Cherednik
  * @since 26.09.2026
  */
 @Getter
 public class BitBackwardWindow {
-
-    /** Width of the bit window, in bytes. */
-    protected static final int BITS_TOTAL_BYTES = SIZE_OF_QWORD;
 
     /**
      * Byte source. {@link #init()} and {@link #load()} read it from the end of the range toward the
@@ -36,8 +33,8 @@ public class BitBackwardWindow {
 
     /**
      * Number of high bits of {@link #bits} that hold no payload. {@link #init()} counts the end mark,
-     * every 0-bit above it, and eight bits for each byte a short stream lacks. Each payload bit that is
-     * read increases this value. {@link #load()} decreases it by eight for every byte shifted in.
+     * every 0-bit above it, and the seven bytes not loaded yet. Each payload bit that is read increases
+     * this value. {@link #load()} decreases it by eight for the byte it shifts in.
      */
     protected int bitsConsumed;
 
@@ -48,10 +45,9 @@ public class BitBackwardWindow {
     protected boolean overflow;
 
     /**
-     * Loads the first window from {@code in} and skips the end mark.
+     * Loads the last byte from {@code in} and skips the end mark.
      *
      * @param in byte source positioned on the last byte of the range
-     * @throws RuntimeException when the last byte is {@code 0}
      */
     public BitBackwardWindow(BackwardIn in) {
         this.in = in;
@@ -59,43 +55,41 @@ public class BitBackwardWindow {
     }
 
     /**
-     * Loads up to eight bytes from the current cursor into {@link #bits} and sets {@link #bitsConsumed}
-     * past the end mark. The cursor stops on the byte just before that window, or at {@code -1} when the
-     * whole range fits in the window.
+     * Loads the last byte into {@link #bits} and sets {@link #bitsConsumed} past the end mark. The cursor
+     * moves to the previous byte, or to {@code -1} when the range is that single byte.
      */
     private void init() {
-        int size = Math.min(in.getTotalBytes(), BITS_TOTAL_BYTES);
-        bits = in.readUpToQword(size);
-        bitsConsumed = BITS_TOTAL_BYTES + (BITS_TOTAL_BYTES - size) * 8 - highestBit(in.getLastByte());
+        int lastByte = in.getByte();
+        bits = lastByte;
+        // the other seven bytes of the register are not loaded yet, so they count as consumed
+        bitsConsumed = Long.SIZE - highestBit(lastByte);
     }
 
     /**
-     * Shifts one earlier byte into the low end of {@link #bits} for each fully consumed byte, until the
-     * start of the range. Bits used inside the current byte stay in {@link #bitsConsumed}.
+     * Shifts one earlier byte into the low end of {@link #bits} when at least eight bits have been consumed.
+     * Bits used inside the current byte stay in {@link #bitsConsumed}.
      * <p>
-     * Returns {@code true} when the window cannot take another full reload. That is when more than 64
-     * bits have been consumed ({@link #overflow} is set), every byte is already loaded, or the start of
-     * the range is reached before each consumed byte is replaced. Returns {@code false} when decoding
-     * can continue, including when fewer than eight bits are consumed and unread bytes still remain.
+     * Returns {@code true} when a byte is required and cannot be read: more than 64 bits have been consumed
+     * ({@link #overflow} is set), or the cursor is already before the first byte. Returns {@code false} when
+     * fewer than eight bits are consumed, or when this call shifted one byte in.
      *
-     * @return {@code true} when the window cannot be fully refilled
+     * @return {@code true} when the register cannot take the next byte
      */
     public boolean load() {
-        if (in.getOffs() <= 0)
-            return true;
-
-        int bytes = bitsConsumed / 8;
-
-        if (bitsConsumed > BITS_TOTAL_BYTES)
+        if (bitsConsumed > Long.SIZE) {
             overflow = true;
-        else {
-            for (; bytes > 0 && in.getOffs() >= 0; bytes--) {
-                bits = (bits << 8) | in.getByte();
-                bitsConsumed -= 8;
-            }
+            return true;
         }
 
-        return bytes > 0;
+        if (bitsConsumed < 8)
+            return false;
+
+        if (in.getOffs() < 0)
+            return true;
+
+        bits = (bits << 8) | in.getByte();
+        bitsConsumed -= 8;
+        return false;
     }
 
 }
