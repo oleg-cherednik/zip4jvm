@@ -4,23 +4,19 @@ import lombok.Getter;
 
 import static io.airlift.compress.zstd.model.Constants.SIZE_OF_QWORD;
 import static io.airlift.compress.zstd.model.Util.highestBit;
-import static io.airlift.compress.zstd.model.Util.verify;
 
 /**
- * A 64-bit window over a {@link BackwardInDecorator}. Zstandard reads Huffman and FSE bitstreams
- * backward: the last byte holds the end mark, and payload bits are taken from the high end of this
- * window. {@link BackwardInDecorator} describes the byte order and the end mark.
+ * A 64-bit window over a {@link BackwardInDecorator}.
  * <p>
- * {@link #init()} loads at most eight bytes and sets {@link #bitsConsumed} so the first read starts
- * on the first payload bit. {@link #load()} shifts earlier bytes in as whole bytes are consumed.
- * <p>
- * <a href="https://www.rfc-editor.org/rfc/rfc8878.html#section-4.2">RFC 8878, section 4.2</a>.
+ * {@link #init()} loads at most eight bytes and sets {@link #bitsConsumed} so
+ * the first read starts on the first payload bit. {@link #load()} shifts earlier
+ * bytes in as whole bytes are consumed.
  *
  * @author Oleg Cherednik
  * @since 26.09.2026
  */
 @Getter
-public class BackwardInBitStream {
+public class BitBackwardWindow {
 
     /** Width of the bit window, in bytes. */
     protected static final int BITS_TOTAL_BYTES = SIZE_OF_QWORD;
@@ -57,7 +53,7 @@ public class BackwardInBitStream {
      * @param bd byte source positioned on the last byte of the range
      * @throws RuntimeException when the last byte is {@code 0}
      */
-    public BackwardInBitStream(BackwardInDecorator bd) {
+    public BitBackwardWindow(BackwardInDecorator bd) {
         this.bd = bd;
         init();
     }
@@ -69,13 +65,10 @@ public class BackwardInBitStream {
      *
      * @throws RuntimeException when the last byte is {@code 0} ({@code Bitstream end mark not present})
      */
-    public void init() {
-        int lastByte = bd.getLastByte();
-        verify(lastByte != 0, "Bitstream end mark not present");
-
+    private void init() {
         int size = Math.min(bd.getTotalBytes(), BITS_TOTAL_BYTES);
         bits = bd.readUpToQword(size);
-        bitsConsumed = BITS_TOTAL_BYTES - highestBit(lastByte) + (BITS_TOTAL_BYTES - size) * 8;
+        bitsConsumed = BITS_TOTAL_BYTES - highestBit(bd.getLastByte()) + (BITS_TOTAL_BYTES - size) * 8;
     }
 
     /**

@@ -46,7 +46,7 @@ public class BackwardInDecoratorTest {
         BackwardInDecorator bd = new BackwardInDecorator(source(data), data.length);
 
         // bytes [11 22 33 44 55 66 77 88], 0x88 in the high byte
-        assertThat(bd.getLong()).isEqualTo(0x88_77_66_55_44_33_22_11L);
+        assertThat(bd.readQword()).isEqualTo(0x88_77_66_55_44_33_22_11L);
         assertThat(bd.getOffs()).isEqualTo(1);
         assertThat(bd.getByte()).isEqualTo(0x02);
         assertThat(bd.getByte()).isEqualTo(0x01);

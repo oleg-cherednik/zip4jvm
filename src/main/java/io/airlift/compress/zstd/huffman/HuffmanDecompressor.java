@@ -16,9 +16,8 @@ package io.airlift.compress.zstd.huffman;
 import io.airlift.compress.zstd.In;
 import io.airlift.compress.zstd.Out;
 import io.airlift.compress.zstd.fse.decompress.FiniteStateEntropyForDecompress;
-import io.airlift.compress.zstd.io.BackwardInBitStream;
-import io.airlift.compress.zstd.io.BackwardInBitStreamFoo;
 import io.airlift.compress.zstd.io.BackwardInDecorator;
+import io.airlift.compress.zstd.io.BitBackwardWindowFoo;
 import io.airlift.compress.zstd.io.ByteArrayRandomAccess;
 import io.airlift.compress.zstd.io.RandomAccess;
 import io.airlift.compress.zstd.model.Util;
@@ -136,7 +135,7 @@ public class HuffmanDecompressor {
 
     public void decodeSingleStream(In in, Out out) throws IOException {
         BackwardInDecorator bd = new BackwardInDecorator(in);
-        BackwardInBitStreamFoo bbs = new BackwardInBitStreamFoo(bd, tableLog, symbols, numbersOfBits);
+        BitBackwardWindowFoo bbs = BitBackwardWindowFoo.create(bd, tableLog, symbols, numbersOfBits);
 
         while (out.available() >= 4) {
             if (bbs.load())
@@ -164,10 +163,10 @@ public class HuffmanDecompressor {
         int offsSegment3 = offsSegment2 + segmentSize;
         int offsSegment4 = offsSegment3 + segmentSize;
 
-        BackwardInBitStreamFoo bbs1 = createStream(in, size1);
-        BackwardInBitStreamFoo bbs2 = createStream(in, size2);
-        BackwardInBitStreamFoo bbs3 = createStream(in, size3);
-        BackwardInBitStreamFoo bbs4 = createStream(in, size4);
+        BitBackwardWindowFoo bbs1 = createStream(in, size1);
+        BitBackwardWindowFoo bbs2 = createStream(in, size2);
+        BitBackwardWindowFoo bbs3 = createStream(in, size3);
+        BitBackwardWindowFoo bbs4 = createStream(in, size4);
 
         RandomAccess out1 = rao.slice(0, offsSegment2);
         RandomAccess out2 = rao.slice(offsSegment2, offsSegment3);
@@ -203,9 +202,9 @@ public class HuffmanDecompressor {
         bbs4.decodeTail(out4);
     }
 
-    private BackwardInBitStreamFoo createStream(In in, int totalBytes) throws IOException {
+    private BitBackwardWindowFoo createStream(In in, int totalBytes) throws IOException {
         BackwardInDecorator bd = new BackwardInDecorator(in, totalBytes);
-        return new BackwardInBitStreamFoo(bd, tableLog, symbols, numbersOfBits);
+        return BitBackwardWindowFoo.create(bd, tableLog, symbols, numbersOfBits);
     }
 
 }

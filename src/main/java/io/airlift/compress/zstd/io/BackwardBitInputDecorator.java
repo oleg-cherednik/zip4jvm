@@ -54,7 +54,7 @@ public class BackwardBitInputDecorator {
         }
 
         // shift in a new byte for each fully consumed one, until the stream start is reached
-        int bytes = bitsConsumed >>> 3; // divide by 8
+        int bytes = bitsConsumed / 8;
 
         for (; bytes > 0 && bd.getOffs() >= 0; bytes--) {
             bits = (bits << 8) | bd.getByte();

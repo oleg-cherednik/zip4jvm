@@ -31,7 +31,7 @@ public class SequencesInitializer {
         int totalBytes = bbis.getTotalBytes();
 
         if (totalBytes >= SIZE_OF_QWORD) {  /* normal case */
-            bits = bbis.getLong();
+            bits = bbis.readQword();
         } else {
             bits = readTail(totalBytes);
             bitsConsumed += (SIZE_OF_QWORD - totalBytes) * 8;

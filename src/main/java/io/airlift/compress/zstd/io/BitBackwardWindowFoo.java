@@ -8,13 +8,18 @@ import static io.airlift.compress.zstd.model.Util.verify;
  * @author Oleg Cherednik
  * @since 08.12.2026
  */
-public class BackwardInBitStreamFoo extends BackwardInBitStream {
+public class BitBackwardWindowFoo extends BitBackwardWindow {
 
     private final int tableLog;
     private final byte[] symbols;
     private final byte[] numbersOfBits;
 
-    public BackwardInBitStreamFoo(BackwardInDecorator bd, int tableLog, byte[] symbols, byte[] numbersOfBits) {
+    public static BitBackwardWindowFoo create(BackwardInDecorator bd, int tableLog, byte[] symbols, byte[] numbersOfBits) {
+        verify(bd.getLastByte() != 0, "Bitstream end mark not present");
+        return new BitBackwardWindowFoo(bd, tableLog, symbols, numbersOfBits);
+    }
+
+    private BitBackwardWindowFoo(BackwardInDecorator bd, int tableLog, byte[] symbols, byte[] numbersOfBits) {
         super(bd);
 
         this.tableLog = tableLog;

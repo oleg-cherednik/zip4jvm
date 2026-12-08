@@ -92,7 +92,7 @@ public class BackwardInDecorator {
      * the range, becomes the high byte. The memory order {@code 11 22 33 44 55 66 77 88} yields
      * {@code 0x8877665544332211}.
      */
-    public long getLong() {
+    public long readQword() {
         long val = 0;
 
         for (int i = 0; i < SIZE_OF_QWORD; i++)
@@ -102,9 +102,10 @@ public class BackwardInDecorator {
     }
 
     public long readUpToQword(int size) {
+        int maxSize = Math.min(size, SIZE_OF_QWORD);
         long res = 0;
 
-        for (int i = 0; i < size; i++)
+        for (int i = 0; i < maxSize; i++)
             res = (res << 8) | getByte();
 
         return res;
