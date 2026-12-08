@@ -25,7 +25,7 @@ public class BitBackwardWindow {
      * Byte source. {@link #init()} and {@link #load()} read it from the end of the range toward the
      * start.
      */
-    protected final BackwardIn bd;
+    protected final BackwardIn in;
 
     /**
      * Loaded window, little-endian. The byte nearest the end of the window occupies the highest loaded
@@ -48,13 +48,13 @@ public class BitBackwardWindow {
     protected boolean overflow;
 
     /**
-     * Loads the first window from {@code bd} and skips the end mark.
+     * Loads the first window from {@code in} and skips the end mark.
      *
-     * @param bd byte source positioned on the last byte of the range
+     * @param in byte source positioned on the last byte of the range
      * @throws RuntimeException when the last byte is {@code 0}
      */
-    public BitBackwardWindow(BackwardIn bd) {
-        this.bd = bd;
+    public BitBackwardWindow(BackwardIn in) {
+        this.in = in;
         init();
     }
 
@@ -62,13 +62,11 @@ public class BitBackwardWindow {
      * Loads up to eight bytes from the current cursor into {@link #bits} and sets {@link #bitsConsumed}
      * past the end mark. The cursor stops on the byte just before that window, or at {@code -1} when the
      * whole range fits in the window.
-     *
-     * @throws RuntimeException when the last byte is {@code 0} ({@code Bitstream end mark not present})
      */
     private void init() {
-        int size = Math.min(bd.getTotalBytes(), BITS_TOTAL_BYTES);
-        bits = bd.readUpToQword(size);
-        bitsConsumed = BITS_TOTAL_BYTES - highestBit(bd.getLastByte()) + (BITS_TOTAL_BYTES - size) * 8;
+        int size = Math.min(in.getTotalBytes(), BITS_TOTAL_BYTES);
+        bits = in.readUpToQword(size);
+        bitsConsumed = BITS_TOTAL_BYTES + (BITS_TOTAL_BYTES - size) * 8 - highestBit(in.getLastByte());
     }
 
     /**
@@ -83,7 +81,7 @@ public class BitBackwardWindow {
      * @return {@code true} when the window cannot be fully refilled
      */
     public boolean load() {
-        if (bd.getOffs() < 0)
+        if (in.getOffs() <= 0)
             return true;
 
         int bytes = bitsConsumed / 8;
@@ -91,8 +89,8 @@ public class BitBackwardWindow {
         if (bitsConsumed > BITS_TOTAL_BYTES)
             overflow = true;
         else {
-            for (; bytes > 0 && bd.getOffs() >= 0; bytes--) {
-                bits = (bits << 8) | bd.getByte();
+            for (; bytes > 0 && in.getOffs() >= 0; bytes--) {
+                bits = (bits << 8) | in.getByte();
                 bitsConsumed -= 8;
             }
         }
