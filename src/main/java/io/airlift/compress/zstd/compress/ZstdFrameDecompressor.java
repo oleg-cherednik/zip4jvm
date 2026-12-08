@@ -17,7 +17,7 @@ import io.airlift.compress.zstd.In;
 import io.airlift.compress.zstd.fse.decompress.FiniteStateEntropyForDecompress;
 import io.airlift.compress.zstd.fse.decompress.FseTableForDecompressReader;
 import io.airlift.compress.zstd.huffman.HuffmanDecompressor;
-import io.airlift.compress.zstd.io.BackwardBitInputDecorator;
+import io.airlift.compress.zstd.io.BitBackwardInputDecorator;
 import io.airlift.compress.zstd.io.BackwardIn;
 import io.airlift.compress.zstd.io.BoundInDecorator;
 import io.airlift.compress.zstd.io.ByteArrayRandomAccess;
@@ -33,7 +33,7 @@ import org.apache.commons.io.IOUtils;
 import java.io.IOException;
 import java.util.Arrays;
 
-import static io.airlift.compress.zstd.io.BackwardBitInputDecorator.peekBits;
+import static io.airlift.compress.zstd.io.BitBackwardInputDecorator.peekBits;
 import static io.airlift.compress.zstd.model.Constants.DEFAULT_MAX_OFFSET_CODE_SYMBOL;
 import static io.airlift.compress.zstd.model.Constants.LITERALS_LENGTH_BITS;
 import static io.airlift.compress.zstd.model.Constants.LITERAL_LENGTH_TABLE_LOG;
@@ -348,7 +348,7 @@ public class ZstdFrameDecompressor implements AutoCloseable {
                 sequenceCount--;
 
                 // refill the 64-bit container; after this at least 57 (64 - 7) bits are available
-                BackwardBitInputDecorator bbid1 = new BackwardBitInputDecorator(bi, bits, bitsConsumed);
+                BitBackwardInputDecorator bbid1 = new BitBackwardInputDecorator(bi, bits, bitsConsumed);
                 bitsConsumed = bbid1.getBitsConsumed();
                 bits = bbid1.getBits();
 
@@ -438,7 +438,7 @@ public class ZstdFrameDecompressor implements AutoCloseable {
                 // most 28 + 16 = 44 < 57, so they always fit. The same as in the reference implementation.
                 int totalBits = literalsLengthBits + matchLengthBits + offsetCode;
                 if (totalBits > 64 - 7 - (LITERAL_LENGTH_TABLE_LOG + MATCH_LENGTH_TABLE_LOG + OFFSET_TABLE_LOG)) {
-                    BackwardBitInputDecorator bbid2 = new BackwardBitInputDecorator(bi, bits, bitsConsumed);
+                    BitBackwardInputDecorator bbid2 = new BitBackwardInputDecorator(bi, bits, bitsConsumed);
                     bitsConsumed = bbid2.getBitsConsumed();
                     bits = bbid2.getBits();
                 }

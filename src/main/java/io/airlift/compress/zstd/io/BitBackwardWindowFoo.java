@@ -11,15 +11,18 @@ import static io.airlift.compress.zstd.model.Util.verify;
 public class BitBackwardWindowFoo extends BitBackwardWindow {
 
     private final int tableLog;
-    private final byte[] symbols;
-    private final byte[] numbersOfBits;
+    private final ByteSupplier symbols;
+    private final ByteSupplier numbersOfBits;
 
-    public static BitBackwardWindowFoo create(BackwardIn bi, int tableLog, byte[] symbols, byte[] numbersOfBits) {
+    public static BitBackwardWindowFoo create(BackwardIn bi,
+                                              int tableLog,
+                                              ByteSupplier symbols,
+                                              ByteSupplier numbersOfBits) {
         verify(bi.getLastByte() != 0, "Bitstream end mark not present");
         return new BitBackwardWindowFoo(bi, tableLog, symbols, numbersOfBits);
     }
 
-    private BitBackwardWindowFoo(BackwardIn bi, int tableLog, byte[] symbols, byte[] numbersOfBits) {
+    private BitBackwardWindowFoo(BackwardIn bi, int tableLog, ByteSupplier symbols, ByteSupplier numbersOfBits) {
         super(bi);
 
         this.tableLog = tableLog;
@@ -27,9 +30,15 @@ public class BitBackwardWindowFoo extends BitBackwardWindow {
         this.numbersOfBits = numbersOfBits;
     }
 
+    public void decodeSymbol(Out out) {
+        int value = (int) BitBackwardInputDecorator.peekBitsFast(bitsConsumed, bits, tableLog);
+        out.writeByte(symbols.get(value));
+        bitsConsumed += numbersOfBits.get(value);
+    }
+
     public void decodeTail(Out out) {
         while (out.available() > 0) {
-            BackwardBitInputDecorator bbid = new BackwardBitInputDecorator(in, bits, bitsConsumed);
+            BitBackwardInputDecorator bbid = new BitBackwardInputDecorator(in, bits, bitsConsumed);
             bitsConsumed = bbid.getBitsConsumed();
             bits = bbid.getBits();
 
@@ -45,12 +54,6 @@ public class BitBackwardWindowFoo extends BitBackwardWindow {
 
         // all bytes are loaded (offs is right before the stream start) and all bits are consumed
         verify(in.getOffs() < 0 && bitsConsumed == Long.SIZE, "Bit stream is not fully consumed");
-    }
-
-    public void decodeSymbol(Out out) {
-        int value = (int) BackwardBitInputDecorator.peekBitsFast(bitsConsumed, bits, tableLog);
-        out.writeByte(symbols[value]);
-        bitsConsumed += numbersOfBits[value];
     }
 
 }

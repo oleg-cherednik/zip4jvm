@@ -23,17 +23,17 @@ import lombok.Getter;
  * ... [16 17 18 19 20 21 22 23] [8 9 10 11 12 13 14 15] [0 1 2 3 4 5 6 7]
  */
 @Getter
-public class BackwardBitInputDecorator {
+public class BitBackwardInputDecorator {
 
-    protected final BackwardIn bd;
+    protected final BackwardIn in;
 
     private long bits;
     private int bitsConsumed;
     private boolean overflow;
     private boolean done;
 
-    public BackwardBitInputDecorator(BackwardIn bd, long bits, int bitsConsumed) {
-        this.bd = bd;
+    public BitBackwardInputDecorator(BackwardIn in, long bits, int bitsConsumed) {
+        this.in = in;
         this.bits = bits;
         this.bitsConsumed = bitsConsumed;
 
@@ -48,7 +48,7 @@ public class BackwardBitInputDecorator {
         }
 
         // offs is right before the loaded window, i.e. on the next byte to load
-        if (bd.getOffs() < 0) {
+        if (in.getOffs() < 0) {
             done = true;
             return;
         }
@@ -56,8 +56,8 @@ public class BackwardBitInputDecorator {
         // shift in a new byte for each fully consumed one, until the stream start is reached
         int bytes = bitsConsumed / 8;
 
-        for (; bytes > 0 && bd.getOffs() >= 0; bytes--) {
-            bits = (bits << 8) | bd.getByte();
+        for (; bytes > 0 && in.getOffs() >= 0; bytes--) {
+            bits = (bits << 8) | in.getByte();
             bitsConsumed -= 8;
         }
 

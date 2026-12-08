@@ -16,10 +16,10 @@ package io.airlift.compress.zstd.fse.decompress;
 import io.airlift.compress.zstd.In;
 import io.airlift.compress.zstd.Out;
 import io.airlift.compress.zstd.huffman.HuffmanConst;
-import io.airlift.compress.zstd.io.BackwardBitInputDecorator;
+import io.airlift.compress.zstd.io.BitBackwardInputDecorator;
 import io.airlift.compress.zstd.io.BackwardIn;
 
-import static io.airlift.compress.zstd.io.BackwardBitInputDecorator.peekBits;
+import static io.airlift.compress.zstd.io.BitBackwardInputDecorator.peekBits;
 import static io.airlift.compress.zstd.model.Constants.SIZE_OF_QWORD;
 import static io.airlift.compress.zstd.model.Util.highestBit;
 import static io.airlift.compress.zstd.model.Util.verify;
@@ -46,7 +46,7 @@ public class FiniteStateEntropyForDecompress {
         int state1 = (int) peekBits(bitsConsumed, bits, table.log2Size);
         bitsConsumed = getBitsConsumed(bd) + table.log2Size;
 
-        BackwardBitInputDecorator bbid1 = new BackwardBitInputDecorator(bd, bits, bitsConsumed);
+        BitBackwardInputDecorator bbid1 = new BitBackwardInputDecorator(bd, bits, bitsConsumed);
         bits = bbid1.getBits();
         bitsConsumed = bbid1.getBitsConsumed();
 
@@ -54,7 +54,7 @@ public class FiniteStateEntropyForDecompress {
         int state2 = (int) peekBits(bitsConsumed, bits, table.log2Size);
         bitsConsumed += table.log2Size;
 
-        BackwardBitInputDecorator bbid2 = new BackwardBitInputDecorator(bd, bits, bitsConsumed);
+        BitBackwardInputDecorator bbid2 = new BitBackwardInputDecorator(bd, bits, bitsConsumed);
         bits = bbid2.getBits();
         bitsConsumed = bbid2.getBitsConsumed();
 
@@ -82,7 +82,7 @@ public class FiniteStateEntropyForDecompress {
             state2 = (int) (table.newState[state2] + peekBits(bitsConsumed, bits, numberOfBits));
             bitsConsumed += numberOfBits;
 
-            BackwardBitInputDecorator bbid3 = new BackwardBitInputDecorator(bd, bits, bitsConsumed);
+            BitBackwardInputDecorator bbid3 = new BitBackwardInputDecorator(bd, bits, bitsConsumed);
             boolean done = bbid3.isDone();
             bitsConsumed = bbid3.getBitsConsumed();
             bits = bbid3.getBits();
@@ -97,7 +97,7 @@ public class FiniteStateEntropyForDecompress {
             state1 = (int) (table.newState[state1] + peekBits(bitsConsumed, bits, numberOfBits));
             bitsConsumed += numberOfBits;
 
-            BackwardBitInputDecorator bbid4 = new BackwardBitInputDecorator(bd, bits, bitsConsumed);
+            BitBackwardInputDecorator bbid4 = new BitBackwardInputDecorator(bd, bits, bitsConsumed);
             bitsConsumed = bbid4.getBitsConsumed();
             bits = bbid4.getBits();
 
@@ -111,7 +111,7 @@ public class FiniteStateEntropyForDecompress {
             state2 = (int) (table.newState[state2] + peekBits(bitsConsumed, bits, numberOfBits1));
             bitsConsumed += numberOfBits1;
 
-            BackwardBitInputDecorator bbid5 = new BackwardBitInputDecorator(bd, bits, bitsConsumed);
+            BitBackwardInputDecorator bbid5 = new BitBackwardInputDecorator(bd, bits, bitsConsumed);
             bitsConsumed = bbid5.getBitsConsumed();
             bits = bbid5.getBits();
 

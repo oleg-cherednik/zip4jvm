@@ -20,6 +20,7 @@ import io.airlift.compress.zstd.io.BackwardIn;
 import io.airlift.compress.zstd.io.BitBackwardWindowFoo;
 import io.airlift.compress.zstd.io.BoundInDecorator;
 import io.airlift.compress.zstd.io.ByteArrayRandomAccess;
+import io.airlift.compress.zstd.io.ByteSupplier;
 import io.airlift.compress.zstd.io.RandomAccess;
 import io.airlift.compress.zstd.model.Util;
 import lombok.RequiredArgsConstructor;
@@ -136,6 +137,8 @@ public class HuffmanDecompressor {
 
     public void decodeSingleStream(In in, Out out) throws IOException {
         BackwardIn bd = new BackwardIn(in);
+        ByteSupplier symbols = i -> this.symbols[i];
+        ByteSupplier numbersOfBits = i -> this.numbersOfBits[i];
         BitBackwardWindowFoo bbs = BitBackwardWindowFoo.create(bd, tableLog, symbols, numbersOfBits);
 
         while (out.available() >= 4) {
@@ -219,6 +222,8 @@ public class HuffmanDecompressor {
 
     private BitBackwardWindowFoo createStream(In in, int totalBytes) throws IOException {
         BackwardIn bd = new BackwardIn(BoundInDecorator.create(in, totalBytes));
+        ByteSupplier symbols = i -> this.symbols[i];
+        ByteSupplier numbersOfBits = i -> this.numbersOfBits[i];
         return BitBackwardWindowFoo.create(bd, tableLog, symbols, numbersOfBits);
     }
 
