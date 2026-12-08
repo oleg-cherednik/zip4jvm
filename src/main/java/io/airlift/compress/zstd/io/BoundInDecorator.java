@@ -11,14 +11,14 @@ import java.io.IOException;
  * @since 18.11.2026
  */
 @RequiredArgsConstructor(access = AccessLevel.PROTECTED)
-public class BoundIn implements In {
+public class BoundInDecorator implements In {
 
     private final In in;
     private final long limit;
 
     public static In create(In in, long limit) {
         long curLimit = in.getPos() + in.available();
-        return curLimit <= limit ? in : new BoundIn(in, limit);
+        return curLimit <= limit ? in : new BoundInDecorator(in, limit);
     }
 
     // ---------- In ----------

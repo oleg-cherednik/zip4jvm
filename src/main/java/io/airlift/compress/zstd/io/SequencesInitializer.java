@@ -12,13 +12,13 @@ import static io.airlift.compress.zstd.model.Util.verify;
  */
 public class SequencesInitializer {
 
-    private final BackwardDecorator bbis;
+    private final BackwardInDecorator bbis;
     @Getter
     private long bits;
     @Getter
     private int bitsConsumed;
 
-    public SequencesInitializer(BackwardDecorator bbis) {
+    public SequencesInitializer(BackwardInDecorator bbis) {
         this.bbis = bbis;
         init();
     }

@@ -35,7 +35,7 @@ import static io.airlift.compress.zstd.model.Constants.SIZE_OF_QWORD;
  * <a href="https://www.rfc-editor.org/rfc/rfc8878.html#section-3.1.1.3.2.1.2">RFC 8878, section 3.1.1.3.2.1.2</a>,
  * <a href="https://www.rfc-editor.org/rfc/rfc8878.html#section-4.2">RFC 8878, section 4.2</a>.
  */
-public class BackwardDecorator {
+public class BackwardInDecorator {
 
     private final byte[] buf;
 
@@ -46,6 +46,10 @@ public class BackwardDecorator {
     @Getter
     private int offs;
 
+    public BackwardInDecorator(In in) throws IOException {
+        this(in, in.available());
+    }
+
     /**
      * Copies {@code totalBytes} from {@code in} and places the cursor on the last copied byte.
      *
@@ -53,7 +57,7 @@ public class BackwardDecorator {
      * @param totalBytes number of bytes to copy
      * @throws IOException when {@code in} fails while the range is read
      */
-    public BackwardDecorator(In in, int totalBytes) throws IOException {
+    public BackwardInDecorator(In in, int totalBytes) throws IOException {
         buf = new byte[totalBytes];
         offs = buf.length - 1;
         in.read(buf, 0, totalBytes);

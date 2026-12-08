@@ -16,8 +16,9 @@ package io.airlift.compress.zstd.huffman;
 import io.airlift.compress.zstd.In;
 import io.airlift.compress.zstd.Out;
 import io.airlift.compress.zstd.fse.decompress.FiniteStateEntropyForDecompress;
-import io.airlift.compress.zstd.io.BackwardBitInputStream;
-import io.airlift.compress.zstd.io.BackwardDecorator;
+import io.airlift.compress.zstd.io.BackwardInBitStream;
+import io.airlift.compress.zstd.io.BackwardInBitStreamFoo;
+import io.airlift.compress.zstd.io.BackwardInDecorator;
 import io.airlift.compress.zstd.io.ByteArrayRandomAccess;
 import io.airlift.compress.zstd.io.RandomAccess;
 import io.airlift.compress.zstd.model.Util;
@@ -130,24 +131,24 @@ public class HuffmanDecompressor {
         long lo = in.getPos();
         FiniteStateEntropyForDecompress fse = new FiniteStateEntropyForDecompress().readFseTable(in, totalBytes);
         totalBytes -= (int) (in.getPos() - lo);
-        fse.decompress(new BackwardDecorator(in, totalBytes), out);
+        fse.decompress(new BackwardInDecorator(in, totalBytes), out);
     }
 
     public void decodeSingleStream(In in, Out out) throws IOException {
-        BackwardDecorator bwd = new BackwardDecorator(in, in.available());
-        BackwardBitInputStream bitStream = new BackwardBitInputStream(bwd, tableLog, symbols, numbersOfBits);
+        BackwardInDecorator bd = new BackwardInDecorator(in);
+        BackwardInBitStreamFoo bbs = new BackwardInBitStreamFoo(bd, tableLog, symbols, numbersOfBits);
 
         while (out.available() >= 4) {
-            if (bitStream.load())
+            if (bbs.load())
                 break;
 
-            bitStream.decodeSymbol(out);
-            bitStream.decodeSymbol(out);
-            bitStream.decodeSymbol(out);
-            bitStream.decodeSymbol(out);
+            bbs.decodeSymbol(out);
+            bbs.decodeSymbol(out);
+            bbs.decodeSymbol(out);
+            bbs.decodeSymbol(out);
         }
 
-        bitStream.decodeTail(out);
+        bbs.decodeTail(out);
     }
 
     public void decode4Streams(In in, RandomAccess rao) throws IOException {
@@ -163,10 +164,10 @@ public class HuffmanDecompressor {
         int offsSegment3 = offsSegment2 + segmentSize;
         int offsSegment4 = offsSegment3 + segmentSize;
 
-        BackwardBitInputStream bbis1 = createStream(in, size1);
-        BackwardBitInputStream bbis2 = createStream(in, size2);
-        BackwardBitInputStream bbis3 = createStream(in, size3);
-        BackwardBitInputStream bbis4 = createStream(in, size4);
+        BackwardInBitStream bbs1 = createStream(in, size1);
+        BackwardInBitStream bbs2 = createStream(in, size2);
+        BackwardInBitStream bbs3 = createStream(in, size3);
+        BackwardInBitStream bbs4 = createStream(in, size4);
 
         RandomAccess out1 = rao.slice(0, offsSegment2);
         RandomAccess out2 = rao.slice(offsSegment2, offsSegment3);
@@ -176,19 +177,19 @@ public class HuffmanDecompressor {
         while (rao.available() >= 8) {
             // 4 * 4 per loop
             for (int i = 0; i < 4; i++) {
-                bbis1.decodeSymbol(out1);
-                bbis2.decodeSymbol(out2);
-                bbis3.decodeSymbol(out3);
-                bbis4.decodeSymbol(out4);
+                bbs1.decodeSymbol(out1);
+                bbs2.decodeSymbol(out2);
+                bbs3.decodeSymbol(out3);
+                bbs4.decodeSymbol(out4);
             }
 
-            if (bbis1.load())
+            if (bbs1.load())
                 break;
-            if (bbis2.load())
+            if (bbs2.load())
                 break;
-            if (bbis3.load())
+            if (bbs3.load())
                 break;
-            if (bbis4.load())
+            if (bbs4.load())
                 break;
         }
 
@@ -196,15 +197,15 @@ public class HuffmanDecompressor {
         verify(out2.getOffs() <= offsSegment3, "Input is corrupted");
         verify(out3.getOffs() <= offsSegment4, "Input is corrupted");
 
-        bbis1.decodeTail(out1);
-        bbis2.decodeTail(out2);
-        bbis3.decodeTail(out3);
-        bbis4.decodeTail(out4);
+        bbs1.decodeTail(out1);
+        bbs2.decodeTail(out2);
+        bbs3.decodeTail(out3);
+        bbs4.decodeTail(out4);
     }
 
-    private BackwardBitInputStream createStream(In in, int totalBytes) throws IOException {
-        BackwardDecorator bd = new BackwardDecorator(in, totalBytes);
-        return new BackwardBitInputStream(bd, tableLog, symbols, numbersOfBits);
+    private BackwardInBitStreamFoo createStream(In in, int totalBytes) throws IOException {
+        BackwardInDecorator bd = new BackwardInDecorator(in, totalBytes);
+        return new BackwardInBitStreamFoo(bd, tableLog, symbols, numbersOfBits);
     }
 
 }

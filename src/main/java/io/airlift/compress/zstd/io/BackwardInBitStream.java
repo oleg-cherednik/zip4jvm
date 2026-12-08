@@ -12,9 +12,9 @@ import static io.airlift.compress.zstd.model.Util.verify;
  * @since 26.09.2026
  */
 @Getter
-public class BackwardBitInputStream {
+public class BackwardInBitStream {
 
-    private final BackwardDecorator bd;
+    private final BackwardInDecorator bd;
 
     private final int tableLog;
     private final byte[] symbols;
@@ -24,7 +24,7 @@ public class BackwardBitInputStream {
     private int bitsConsumed;
     private boolean overflow;
 
-    public BackwardBitInputStream(BackwardDecorator bd, int tableLog, byte[] symbols, byte[] numbersOfBits) {
+    public BackwardInBitStream(BackwardInDecorator bd, int tableLog, byte[] symbols, byte[] numbersOfBits) {
         this.bd = bd;
         this.tableLog = tableLog;
         this.symbols = symbols;
