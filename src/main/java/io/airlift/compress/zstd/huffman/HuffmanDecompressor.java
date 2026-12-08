@@ -164,10 +164,10 @@ public class HuffmanDecompressor {
         int offsSegment3 = offsSegment2 + segmentSize;
         int offsSegment4 = offsSegment3 + segmentSize;
 
-        BackwardInBitStream bbs1 = createStream(in, size1);
-        BackwardInBitStream bbs2 = createStream(in, size2);
-        BackwardInBitStream bbs3 = createStream(in, size3);
-        BackwardInBitStream bbs4 = createStream(in, size4);
+        BackwardInBitStreamFoo bbs1 = createStream(in, size1);
+        BackwardInBitStreamFoo bbs2 = createStream(in, size2);
+        BackwardInBitStreamFoo bbs3 = createStream(in, size3);
+        BackwardInBitStreamFoo bbs4 = createStream(in, size4);
 
         RandomAccess out1 = rao.slice(0, offsSegment2);
         RandomAccess out2 = rao.slice(offsSegment2, offsSegment3);

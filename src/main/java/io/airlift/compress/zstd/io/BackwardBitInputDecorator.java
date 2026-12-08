@@ -25,7 +25,8 @@ import lombok.Getter;
 @Getter
 public class BackwardBitInputDecorator {
 
-    private final BackwardInDecorator bd;
+    protected final BackwardInDecorator bd;
+
     private long bits;
     private int bitsConsumed;
     private boolean overflow;
