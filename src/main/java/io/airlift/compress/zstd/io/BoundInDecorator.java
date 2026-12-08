@@ -14,11 +14,11 @@ import java.io.IOException;
 public class BoundInDecorator implements In {
 
     private final In in;
-    private final long limit;
+    private final long loPos;
+    private final long totalBytes;
 
-    public static In create(In in, long limit) {
-        long curLimit = in.getPos() + in.available();
-        return curLimit <= limit ? in : new BoundInDecorator(in, limit);
+    public static BoundInDecorator create(In in, long totalBytes) {
+        return new BoundInDecorator(in, in.getPos(), Math.min(in.available(), totalBytes));
     }
 
     // ---------- In ----------
@@ -50,7 +50,7 @@ public class BoundInDecorator implements In {
 
     @Override
     public int available() {
-        return (int) (limit - getPos());
+        return (int) (totalBytes - getPos() + loPos);
     }
 
     @Override

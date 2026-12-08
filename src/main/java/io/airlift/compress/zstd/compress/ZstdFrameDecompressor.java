@@ -585,7 +585,7 @@ public class ZstdFrameDecompressor implements AutoCloseable {
         literalsLimit = header.getRegeneratedSize();
 
         ByteArrayRandomAccess out = new ByteArrayRandomAccess(literalsBase, 0, literalsLimit);
-        In boundIn = BoundInDecorator.create(in, inputLimit);
+        In boundIn = BoundInDecorator.create(in, inputLimit - in.getPos());
 
         if (header.isSingleStream())
             huffmanDecompressor.decodeSingleStream(boundIn, out);
