@@ -25,14 +25,14 @@ import lombok.Getter;
 @Getter
 public class BackwardBitInputDecorator {
 
-    protected final BackwardInDecorator bd;
+    protected final BackwardIn bd;
 
     private long bits;
     private int bitsConsumed;
     private boolean overflow;
     private boolean done;
 
-    public BackwardBitInputDecorator(BackwardInDecorator bd, long bits, int bitsConsumed) {
+    public BackwardBitInputDecorator(BackwardIn bd, long bits, int bitsConsumed) {
         this.bd = bd;
         this.bits = bits;
         this.bitsConsumed = bitsConsumed;

@@ -6,7 +6,7 @@ import static io.airlift.compress.zstd.model.Constants.SIZE_OF_QWORD;
 import static io.airlift.compress.zstd.model.Util.highestBit;
 
 /**
- * A 64-bit window over a {@link BackwardInDecorator}.
+ * A 64-bit window over a {@link BackwardIn}.
  * <p>
  * {@link #init()} loads at most eight bytes and sets {@link #bitsConsumed} so
  * the first read starts on the first payload bit. {@link #load()} shifts earlier
@@ -25,7 +25,7 @@ public class BitBackwardWindow {
      * Byte source. {@link #init()} and {@link #load()} read it from the end of the range toward the
      * start.
      */
-    protected final BackwardInDecorator bd;
+    protected final BackwardIn bd;
 
     /**
      * Loaded window, little-endian. The byte nearest the end of the window occupies the highest loaded
@@ -53,7 +53,7 @@ public class BitBackwardWindow {
      * @param bd byte source positioned on the last byte of the range
      * @throws RuntimeException when the last byte is {@code 0}
      */
-    public BitBackwardWindow(BackwardInDecorator bd) {
+    public BitBackwardWindow(BackwardIn bd) {
         this.bd = bd;
         init();
     }

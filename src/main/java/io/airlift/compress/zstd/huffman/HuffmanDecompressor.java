@@ -16,7 +16,7 @@ package io.airlift.compress.zstd.huffman;
 import io.airlift.compress.zstd.In;
 import io.airlift.compress.zstd.Out;
 import io.airlift.compress.zstd.fse.decompress.FiniteStateEntropyForDecompress;
-import io.airlift.compress.zstd.io.BackwardInDecorator;
+import io.airlift.compress.zstd.io.BackwardIn;
 import io.airlift.compress.zstd.io.BitBackwardWindowFoo;
 import io.airlift.compress.zstd.io.ByteArrayRandomAccess;
 import io.airlift.compress.zstd.io.RandomAccess;
@@ -130,11 +130,11 @@ public class HuffmanDecompressor {
         long lo = in.getPos();
         FiniteStateEntropyForDecompress fse = new FiniteStateEntropyForDecompress().readFseTable(in, totalBytes);
         totalBytes -= (int) (in.getPos() - lo);
-        fse.decompress(new BackwardInDecorator(in, totalBytes), out);
+        fse.decompress(new BackwardIn(in, totalBytes), out);
     }
 
     public void decodeSingleStream(In in, Out out) throws IOException {
-        BackwardInDecorator bd = new BackwardInDecorator(in);
+        BackwardIn bd = new BackwardIn(in);
         BitBackwardWindowFoo bbs = BitBackwardWindowFoo.create(bd, tableLog, symbols, numbersOfBits);
 
         while (out.available() >= 4) {
@@ -203,7 +203,7 @@ public class HuffmanDecompressor {
     }
 
     private BitBackwardWindowFoo createStream(In in, int totalBytes) throws IOException {
-        BackwardInDecorator bd = new BackwardInDecorator(in, totalBytes);
+        BackwardIn bd = new BackwardIn(in, totalBytes);
         return BitBackwardWindowFoo.create(bd, tableLog, symbols, numbersOfBits);
     }
 

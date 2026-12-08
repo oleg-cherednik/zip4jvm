@@ -18,7 +18,7 @@ import io.airlift.compress.zstd.fse.decompress.FiniteStateEntropyForDecompress;
 import io.airlift.compress.zstd.fse.decompress.FseTableForDecompressReader;
 import io.airlift.compress.zstd.huffman.HuffmanDecompressor;
 import io.airlift.compress.zstd.io.BackwardBitInputDecorator;
-import io.airlift.compress.zstd.io.BackwardInDecorator;
+import io.airlift.compress.zstd.io.BackwardIn;
 import io.airlift.compress.zstd.io.BoundInDecorator;
 import io.airlift.compress.zstd.io.ByteArrayRandomAccess;
 import io.airlift.compress.zstd.io.SequencesInitializer;
@@ -323,7 +323,7 @@ public class ZstdFrameDecompressor implements AutoCloseable {
             // contains the padding: up to 7 zero bits followed by a single 1 bit that must be skipped.
             // https://www.rfc-editor.org/rfc/rfc8878.html#section-3.1.1.3.2.1.2
             // https://www.rfc-editor.org/rfc/rfc8878.html#section-4.1
-            BackwardInDecorator bbis = new BackwardInDecorator(in, (int) (inputLimit - in.getPos()));
+            BackwardIn bbis = new BackwardIn(in, (int) (inputLimit - in.getPos()));
             SequencesInitializer sequenceInitializer = new SequencesInitializer(bbis);
             int bitsConsumed = sequenceInitializer.getBitsConsumed();
             long bits = sequenceInitializer.getBits();

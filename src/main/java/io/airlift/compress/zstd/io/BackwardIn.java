@@ -35,9 +35,12 @@ import static io.airlift.compress.zstd.model.Constants.SIZE_OF_QWORD;
  * <a href="https://www.rfc-editor.org/rfc/rfc8878.html#section-3.1.1.3.2.1.2">RFC 8878, section 3.1.1.3.2.1.2</a>,
  * <a href="https://www.rfc-editor.org/rfc/rfc8878.html#section-4.2">RFC 8878, section 4.2</a>.
  */
-public class BackwardInDecorator {
+public class BackwardIn {
 
     private final byte[] buf;
+
+    @Getter
+    private final int totalBytes;
 
     /**
      * Index of the next byte {@link #getByte()} returns. It starts at {@link #getTotalBytes()} {@code - 1} and
@@ -46,7 +49,8 @@ public class BackwardInDecorator {
     @Getter
     private int offs;
 
-    public BackwardInDecorator(In in) throws IOException {
+
+    public BackwardIn(In in) throws IOException {
         this(in, in.available());
     }
 
@@ -57,15 +61,10 @@ public class BackwardInDecorator {
      * @param totalBytes number of bytes to copy
      * @throws IOException when {@code in} fails while the range is read
      */
-    public BackwardInDecorator(In in, int totalBytes) throws IOException {
+    public BackwardIn(In in, int totalBytes) throws IOException {
         buf = new byte[totalBytes];
-        offs = buf.length - 1;
-        in.read(buf, 0, totalBytes);
-    }
-
-    /** Size of the copied range, in bytes. */
-    public int getTotalBytes() {
-        return buf.length;
+        this.totalBytes = in.read(buf, 0, totalBytes);
+        offs = totalBytes - 1;
     }
 
     /**
@@ -73,7 +72,7 @@ public class BackwardInDecorator {
      * cursor does not move.
      */
     public int getLastByte() {
-        return buf[buf.length - 1] & 0xFF;
+        return buf[totalBytes - 1] & 0xFF;
     }
 
     /**

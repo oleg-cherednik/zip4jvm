@@ -13,7 +13,7 @@
  */
 package io.airlift.compress.zstd.huffman;
 
-import io.airlift.compress.zstd.io.BackwardInDecorator;
+import io.airlift.compress.zstd.io.BackwardIn;
 import io.airlift.compress.zstd.In;
 import io.airlift.compress.zstd.io.HuffmanBitOutputStream;
 import io.airlift.compress.zstd.io.HeaderDataOutDecorator;
@@ -63,7 +63,7 @@ public class HuffmanCompressor {
 
             // symbols are encoded from the last to the first one (the decoder reads the bos backward),
             // so the input is read with a backward cursor that starts at its last byte
-            BackwardInDecorator bd = new BackwardInDecorator(in, maxBytes);
+            BackwardIn bd = new BackwardIn(in, maxBytes);
 
             for (int i = 0; i < maxBytes; i++)
                 table.encodeSymbol(bos, bd.getByte());

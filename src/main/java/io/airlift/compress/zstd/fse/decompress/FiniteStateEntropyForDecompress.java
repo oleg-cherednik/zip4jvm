@@ -17,7 +17,7 @@ import io.airlift.compress.zstd.In;
 import io.airlift.compress.zstd.Out;
 import io.airlift.compress.zstd.huffman.HuffmanConst;
 import io.airlift.compress.zstd.io.BackwardBitInputDecorator;
-import io.airlift.compress.zstd.io.BackwardInDecorator;
+import io.airlift.compress.zstd.io.BackwardIn;
 
 import static io.airlift.compress.zstd.io.BackwardBitInputDecorator.peekBits;
 import static io.airlift.compress.zstd.model.Constants.SIZE_OF_QWORD;
@@ -35,7 +35,7 @@ public class FiniteStateEntropyForDecompress {
         return this;
     }
 
-    public void decompress(BackwardInDecorator bd, Out weights) {
+    public void decompress(BackwardIn bd, Out weights) {
         verify(bd.getTotalBytes() >= 1, "Bitstream is empty");
 
         // a stream shorter than SIZE_OF_LONG is read as is; getBitsConsumed() counts the missing bytes as consumed
@@ -132,7 +132,7 @@ public class FiniteStateEntropyForDecompress {
      *
      * @throws RuntimeException when the last byte is {@code 0}
      */
-    private static int getBitsConsumed(BackwardInDecorator bd) {
+    private static int getBitsConsumed(BackwardIn bd) {
         // the whole bitstream, zero-padded up to SIZE_OF_LONG so that the tail of a short stream
         // can be read with a plain getLong() instead of a byte-by-byte special case
         int lastByte = bd.getLastByte();
@@ -143,7 +143,7 @@ public class FiniteStateEntropyForDecompress {
         return SIZE_OF_QWORD - highestBit(lastByte) + padding * 8;
     }
 
-    private static long readHead(BackwardInDecorator bd, int size) {
+    private static long readHead(BackwardIn bd, int size) {
         long bits = 0;
 
         for (int i = 0; i < size; i++)

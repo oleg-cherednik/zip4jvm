@@ -14,12 +14,12 @@ public class BitBackwardWindowFoo extends BitBackwardWindow {
     private final byte[] symbols;
     private final byte[] numbersOfBits;
 
-    public static BitBackwardWindowFoo create(BackwardInDecorator bd, int tableLog, byte[] symbols, byte[] numbersOfBits) {
+    public static BitBackwardWindowFoo create(BackwardIn bd, int tableLog, byte[] symbols, byte[] numbersOfBits) {
         verify(bd.getLastByte() != 0, "Bitstream end mark not present");
         return new BitBackwardWindowFoo(bd, tableLog, symbols, numbersOfBits);
     }
 
-    private BitBackwardWindowFoo(BackwardInDecorator bd, int tableLog, byte[] symbols, byte[] numbersOfBits) {
+    private BitBackwardWindowFoo(BackwardIn bd, int tableLog, byte[] symbols, byte[] numbersOfBits) {
         super(bd);
 
         this.tableLog = tableLog;
