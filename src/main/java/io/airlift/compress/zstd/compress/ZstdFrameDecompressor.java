@@ -323,8 +323,8 @@ public class ZstdFrameDecompressor implements AutoCloseable {
             // contains the padding: up to 7 zero bits followed by a single 1 bit that must be skipped.
             // https://www.rfc-editor.org/rfc/rfc8878.html#section-3.1.1.3.2.1.2
             // https://www.rfc-editor.org/rfc/rfc8878.html#section-4.1
-            BackwardIn bbis = new BackwardIn(in, (int) (inputLimit - in.getPos()));
-            SequencesInitializer sequenceInitializer = new SequencesInitializer(bbis);
+            BackwardIn bi = new BackwardIn(BoundInDecorator.create(in, (int) (inputLimit - in.getPos())));
+            SequencesInitializer sequenceInitializer = new SequencesInitializer(bi);
             int bitsConsumed = sequenceInitializer.getBitsConsumed();
             long bits = sequenceInitializer.getBits();
 
@@ -348,7 +348,7 @@ public class ZstdFrameDecompressor implements AutoCloseable {
                 sequenceCount--;
 
                 // refill the 64-bit container; after this at least 57 (64 - 7) bits are available
-                BackwardBitInputDecorator bbid1 = new BackwardBitInputDecorator(bbis, bits, bitsConsumed);
+                BackwardBitInputDecorator bbid1 = new BackwardBitInputDecorator(bi, bits, bitsConsumed);
                 bitsConsumed = bbid1.getBitsConsumed();
                 bits = bbid1.getBits();
 
@@ -438,7 +438,7 @@ public class ZstdFrameDecompressor implements AutoCloseable {
                 // most 28 + 16 = 44 < 57, so they always fit. The same as in the reference implementation.
                 int totalBits = literalsLengthBits + matchLengthBits + offsetCode;
                 if (totalBits > 64 - 7 - (LITERAL_LENGTH_TABLE_LOG + MATCH_LENGTH_TABLE_LOG + OFFSET_TABLE_LOG)) {
-                    BackwardBitInputDecorator bbid2 = new BackwardBitInputDecorator(bbis, bits, bitsConsumed);
+                    BackwardBitInputDecorator bbid2 = new BackwardBitInputDecorator(bi, bits, bitsConsumed);
                     bitsConsumed = bbid2.getBitsConsumed();
                     bits = bbid2.getBits();
                 }

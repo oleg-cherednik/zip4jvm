@@ -12,26 +12,26 @@ import static io.airlift.compress.zstd.model.Util.verify;
  */
 public class SequencesInitializer {
 
-    private final BackwardIn bbis;
+    private final BackwardIn in;
     @Getter
     private long bits;
     @Getter
     private int bitsConsumed;
 
-    public SequencesInitializer(BackwardIn bbis) {
-        this.bbis = bbis;
+    public SequencesInitializer(BackwardIn in) {
+        this.in = in;
         init();
     }
 
     private void init() {
-        int lastByte = bbis.getLastByte() & 0xFF;
+        int lastByte = in.getLastByte() & 0xFF;
         verify(lastByte != 0, "Bitstream end mark not present");
 
         bitsConsumed = SIZE_OF_QWORD - highestBit(lastByte);
-        int totalBytes = bbis.getTotalBytes();
+        int totalBytes = in.getTotalBytes();
 
         if (totalBytes >= SIZE_OF_QWORD) {  /* normal case */
-            bits = bbis.readQword();
+            bits = in.readQword();
         } else {
             bits = readTail(totalBytes);
             bitsConsumed += (SIZE_OF_QWORD - totalBytes) * 8;
@@ -42,7 +42,7 @@ public class SequencesInitializer {
         long bits = 0;
 
         for (int i = 0; i < totalBytes; i++)
-            bits = (bits << 8) | bbis.getByte();
+            bits = (bits << 8) | in.getByte();
 
         return bits;
     }

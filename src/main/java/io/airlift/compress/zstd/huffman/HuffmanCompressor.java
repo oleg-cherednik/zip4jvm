@@ -13,11 +13,12 @@
  */
 package io.airlift.compress.zstd.huffman;
 
-import io.airlift.compress.zstd.io.BackwardIn;
 import io.airlift.compress.zstd.In;
-import io.airlift.compress.zstd.io.HuffmanBitOutputStream;
-import io.airlift.compress.zstd.io.HeaderDataOutDecorator;
 import io.airlift.compress.zstd.Out;
+import io.airlift.compress.zstd.io.BackwardIn;
+import io.airlift.compress.zstd.io.BoundInDecorator;
+import io.airlift.compress.zstd.io.HeaderDataOutDecorator;
+import io.airlift.compress.zstd.io.HuffmanBitOutputStream;
 import io.airlift.compress.zstd.io.RandomAccess;
 import lombok.RequiredArgsConstructor;
 
@@ -60,10 +61,7 @@ public class HuffmanCompressor {
     public void compressSingleStream(Out out, int totalBytes) throws IOException {
         try (HuffmanBitOutputStream bos = new HuffmanBitOutputStream(out)) {
             int maxBytes = Math.min(totalBytes, in.available());
-
-            // symbols are encoded from the last to the first one (the decoder reads the bos backward),
-            // so the input is read with a backward cursor that starts at its last byte
-            BackwardIn bd = new BackwardIn(in, maxBytes);
+            BackwardIn bd = new BackwardIn(BoundInDecorator.create(in, maxBytes));
 
             for (int i = 0; i < maxBytes; i++)
                 table.encodeSymbol(bos, bd.getByte());

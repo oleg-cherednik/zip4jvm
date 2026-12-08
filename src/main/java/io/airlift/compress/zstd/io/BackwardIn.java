@@ -14,6 +14,7 @@
 package io.airlift.compress.zstd.io;
 
 import io.airlift.compress.zstd.In;
+import lombok.AccessLevel;
 import lombok.Getter;
 
 import java.io.IOException;
@@ -35,35 +36,21 @@ import static io.airlift.compress.zstd.model.Constants.SIZE_OF_QWORD;
  * <a href="https://www.rfc-editor.org/rfc/rfc8878.html#section-3.1.1.3.2.1.2">RFC 8878, section 3.1.1.3.2.1.2</a>,
  * <a href="https://www.rfc-editor.org/rfc/rfc8878.html#section-4.2">RFC 8878, section 4.2</a>.
  */
+@Getter
 public class BackwardIn {
 
+    @Getter(AccessLevel.NONE)
     private final byte[] buf;
-
-    @Getter
     private final int totalBytes;
-
     /**
      * Index of the next byte {@link #getByte()} returns. It starts at {@link #getTotalBytes()} {@code - 1} and
      * decreases by one for each byte read. {@code -1} means every byte has been read.
      */
-    @Getter
     private int offs;
 
-
     public BackwardIn(In in) throws IOException {
-        this(in, in.available());
-    }
-
-    /**
-     * Copies {@code totalBytes} from {@code in} and places the cursor on the last copied byte.
-     *
-     * @param in         source, positioned at the first byte of the range
-     * @param totalBytes number of bytes to copy
-     * @throws IOException when {@code in} fails while the range is read
-     */
-    public BackwardIn(In in, int totalBytes) throws IOException {
-        buf = new byte[totalBytes];
-        this.totalBytes = in.read(buf, 0, totalBytes);
+        buf = new byte[in.available()];
+        totalBytes = in.read(buf, 0, buf.length);
         offs = totalBytes - 1;
     }
 
