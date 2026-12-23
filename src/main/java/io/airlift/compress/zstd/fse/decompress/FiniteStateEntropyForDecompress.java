@@ -96,14 +96,11 @@ public class FiniteStateEntropyForDecompress {
         while (true) {
             weights.writeByte(table.symbol[state1]);
             int numberOfBits = table.numberOfBits[state1];
-            state1 = (int) (table.newState[state1] + peekBits(ls.bitsConsumed, ls.bits, numberOfBits));
-            ls.bitsConsumed += numberOfBits;
+            state1 = (int) (table.newState[state1] + ls.peekBits(numberOfBits));
 
-            BitBackwardInputDecorator bbid4 = new BitBackwardInputDecorator(bd, ls.bits, ls.bitsConsumed);
-            ls.bitsConsumed = bbid4.getBitsConsumed();
-            ls.bits = bbid4.getBits();
+            ls.load();
 
-            if (bbid4.isOverflow()) {
+            if (ls.isOverflow()) {
                 weights.writeByte(table.symbol[state2]);
                 break;
             }
