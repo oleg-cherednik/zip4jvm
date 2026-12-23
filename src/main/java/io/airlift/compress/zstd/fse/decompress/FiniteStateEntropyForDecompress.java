@@ -66,30 +66,23 @@ public class FiniteStateEntropyForDecompress {
 
             weights.writeByte(table.symbol[state1]);
             numberOfBits = table.numberOfBits[state1];
-            state1 = (int) (table.newState[state1] + peekBits(ls.bitsConsumed, ls.bits, numberOfBits));
-            ls.bitsConsumed += numberOfBits;
+            state1 = (int) (table.newState[state1] + ls.peekBits(numberOfBits));
 
             weights.writeByte(table.symbol[state2]);
             numberOfBits = table.numberOfBits[state2];
-            state2 = (int) (table.newState[state2] + peekBits(ls.bitsConsumed, ls.bits, numberOfBits));
-            ls.bitsConsumed += numberOfBits;
+            state2 = (int) (table.newState[state2] + ls.peekBits(numberOfBits));
 
             weights.writeByte(table.symbol[state1]);
             numberOfBits = table.numberOfBits[state1];
-            state1 = (int) (table.newState[state1] + peekBits(ls.bitsConsumed, ls.bits, numberOfBits));
-            ls.bitsConsumed += numberOfBits;
+            state1 = (int) (table.newState[state1] + ls.peekBits(numberOfBits));
 
             weights.writeByte(table.symbol[state2]);
             numberOfBits = table.numberOfBits[state2];
-            state2 = (int) (table.newState[state2] + peekBits(ls.bitsConsumed, ls.bits, numberOfBits));
-            ls.bitsConsumed += numberOfBits;
+            state2 = (int) (table.newState[state2] + ls.peekBits(numberOfBits));
 
-            BitBackwardInputDecorator bbid3 = new BitBackwardInputDecorator(bd, ls.bits, ls.bitsConsumed);
-            boolean done = bbid3.isDone();
-            ls.bitsConsumed = bbid3.getBitsConsumed();
-            ls.bits = bbid3.getBits();
+            ls.load();
 
-            if (done)
+            if (ls.done)
                 break;
         }
 
