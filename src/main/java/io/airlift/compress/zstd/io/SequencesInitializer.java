@@ -23,8 +23,14 @@ public class SequencesInitializer {
         init();
     }
 
+    public long peekBits(int numberOfBits) {
+        long value = (bits << bitsConsumed) >>> 1 >>> (Long.SIZE - numberOfBits - 1);
+        bitsConsumed += numberOfBits;
+        return value;
+    }
+
     private void init() {
-        int lastByte = in.getLastByte() & 0xFF;
+        int lastByte = in.getLastByte();
         verify(lastByte != 0, "Bitstream end mark not present");
 
         bitsConsumed = SIZE_OF_QWORD - highestBit(lastByte);

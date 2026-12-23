@@ -324,20 +324,17 @@ public class ZstdFrameDecompressor implements AutoCloseable {
             // https://www.rfc-editor.org/rfc/rfc8878.html#section-4.1
             BackwardIn bi = new BackwardIn(BoundInDecorator.create(in, (int) (inputLimit - in.getPos())));
             SequencesInitializer sequenceInitializer = new SequencesInitializer(bi);
-            int bitsConsumed = sequenceInitializer.getBitsConsumed();
             long bits = sequenceInitializer.getBits();
 
             // initial FSE states, each uses Accuracy_Log bits of its table, in order:
             // Literals_Length_State, Offset_State, Match_Length_State
             // https://www.rfc-editor.org/rfc/rfc8878.html#section-3.1.1.3.2.1.2
-            int literalsLengthState = (int) peekBits(bitsConsumed, bits, currentLiteralsLengthTable.log2Size);
-            bitsConsumed += currentLiteralsLengthTable.log2Size;
+            int literalsLengthState = (int) sequenceInitializer.peekBits(currentLiteralsLengthTable.log2Size);
 
-            int offsetCodesState = (int) peekBits(bitsConsumed, bits, currentOffsetCodesTable.log2Size);
-            bitsConsumed += currentOffsetCodesTable.log2Size;
+            int offsetCodesState = (int) sequenceInitializer.peekBits(currentOffsetCodesTable.log2Size);
 
-            int matchLengthState = (int) peekBits(bitsConsumed, bits, currentMatchLengthTable.log2Size);
-            bitsConsumed += currentMatchLengthTable.log2Size;
+            int matchLengthState = (int) sequenceInitializer.peekBits(currentMatchLengthTable.log2Size);
+            int bitsConsumed = sequenceInitializer.getBitsConsumed();
 
             int sequenceCount = sequenceHeader.getSequenceCount();
 
