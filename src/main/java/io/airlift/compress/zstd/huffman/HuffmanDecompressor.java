@@ -17,10 +17,10 @@ import io.airlift.compress.zstd.In;
 import io.airlift.compress.zstd.Out;
 import io.airlift.compress.zstd.fse.decompress.FiniteStateEntropyForDecompress;
 import io.airlift.compress.zstd.io.BackwardIn;
-import io.airlift.compress.zstd.io.BitBackwardWindowFoo;
 import io.airlift.compress.zstd.io.BoundInDecorator;
 import io.airlift.compress.zstd.io.ByteArrayRandomAccess;
 import io.airlift.compress.zstd.io.ByteSupplier;
+import io.airlift.compress.zstd.io.HuffmanBackwardWindow;
 import io.airlift.compress.zstd.io.RandomAccess;
 import io.airlift.compress.zstd.model.Util;
 import lombok.RequiredArgsConstructor;
@@ -139,19 +139,20 @@ public class HuffmanDecompressor {
         BackwardIn bd = new BackwardIn(in);
         ByteSupplier symbols = i -> this.symbols[i];
         ByteSupplier numbersOfBits = i -> this.numbersOfBits[i];
-        BitBackwardWindowFoo bbs = BitBackwardWindowFoo.create(bd, tableLog, symbols, numbersOfBits);
+        HuffmanBackwardWindow hbw = new HuffmanBackwardWindow(bd, tableLog, symbols, numbersOfBits);
+        verify(hbw.getBitsAsInt(1) == 1, "Huffman stream highest bit should be 1");
 
         while (out.available() >= 4) {
-            if (loadUntilByteBoundary(bbs))
+            if (loadUntilByteBoundary(hbw))
                 break;
 
-            bbs.decodeSymbol(out);
-            bbs.decodeSymbol(out);
-            bbs.decodeSymbol(out);
-            bbs.decodeSymbol(out);
+            hbw.decodeSymbol(out);
+            hbw.decodeSymbol(out);
+            hbw.decodeSymbol(out);
+            hbw.decodeSymbol(out);
         }
 
-        bbs.decodeTail(out);
+        hbw.decodeTail(out);
     }
 
     public void decode4Streams(In in, RandomAccess rao) throws IOException {
@@ -167,10 +168,10 @@ public class HuffmanDecompressor {
         int offsSegment3 = offsSegment2 + segmentSize;
         int offsSegment4 = offsSegment3 + segmentSize;
 
-        BitBackwardWindowFoo bbs1 = createStream(in, size1);
-        BitBackwardWindowFoo bbs2 = createStream(in, size2);
-        BitBackwardWindowFoo bbs3 = createStream(in, size3);
-        BitBackwardWindowFoo bbs4 = createStream(in, size4);
+        HuffmanBackwardWindow bbs1 = createStream(in, size1);
+        HuffmanBackwardWindow bbs2 = createStream(in, size2);
+        HuffmanBackwardWindow bbs3 = createStream(in, size3);
+        HuffmanBackwardWindow bbs4 = createStream(in, size4);
 
         RandomAccess out1 = rao.slice(0, offsSegment2);
         RandomAccess out2 = rao.slice(offsSegment2, offsSegment3);
@@ -212,7 +213,7 @@ public class HuffmanDecompressor {
      *
      * @return {@code true} when a byte is still required and the stream has none left
      */
-    private static boolean loadUntilByteBoundary(BitBackwardWindowFoo stream) {
+    private static boolean loadUntilByteBoundary(HuffmanBackwardWindow stream) {
         while (stream.getBitsConsumed() >= 8)
             if (stream.load())
                 return true;
@@ -220,11 +221,13 @@ public class HuffmanDecompressor {
         return false;
     }
 
-    private BitBackwardWindowFoo createStream(In in, int totalBytes) throws IOException {
+    private HuffmanBackwardWindow createStream(In in, int totalBytes) throws IOException {
         BackwardIn bd = new BackwardIn(BoundInDecorator.create(in, totalBytes));
         ByteSupplier symbols = i -> this.symbols[i];
         ByteSupplier numbersOfBits = i -> this.numbersOfBits[i];
-        return BitBackwardWindowFoo.create(bd, tableLog, symbols, numbersOfBits);
+        HuffmanBackwardWindow hbw = new HuffmanBackwardWindow(bd, tableLog, symbols, numbersOfBits);
+        verify(hbw.getBitsAsInt(1) == 1, "Huffman stream highest bit should be 1");
+        return hbw;
     }
 
 }

@@ -8,26 +8,13 @@ import static io.airlift.compress.zstd.model.Util.verify;
  * @author Oleg Cherednik
  * @since 08.12.2026
  */
-public class BitBackwardWindowFoo extends BitBackwardWindow {
+public class HuffmanBackwardWindow extends BitBackwardWindow {
 
     private final int tableLog;
     private final ByteSupplier symbols;
     private final ByteSupplier numbersOfBits;
 
-    public static BitBackwardWindowFoo create(BackwardIn bi,
-                                              int tableLog,
-                                              ByteSupplier symbols,
-                                              ByteSupplier numbersOfBits) {
-        verify(bi.getLastByte() != 0, "Bitstream end mark not present");
-        BitBackwardWindowFoo bbw = new BitBackwardWindowFoo(bi, tableLog, symbols, numbersOfBits);
-        // 4.2.2. Huffman-Coded Streams - highest bit should be 1 and it's not in decode stream
-        int b = bbw.peekBitsAsInt(1);
-        assert b == 1;
-        bbw.bitsConsumed++;
-        return bbw;
-    }
-
-    private BitBackwardWindowFoo(BackwardIn bi, int tableLog, ByteSupplier symbols, ByteSupplier numbersOfBits) {
+    public HuffmanBackwardWindow(BackwardIn bi, int tableLog, ByteSupplier symbols, ByteSupplier numbersOfBits) {
         super(bi);
 
         this.tableLog = tableLog;
