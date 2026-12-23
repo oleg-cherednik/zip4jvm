@@ -154,21 +154,20 @@ public class HuffmanDecompressor {
         int size4 = in.available() - size1 - size2 - size3;
 
         int segmentSize = (rao.available() + 3) / 4;
+
         StreamData s1 = createStreamData(in, size1, rao, 0, segmentSize);
+        StreamData s2 = createStreamData(in, size2, rao, segmentSize, 2 * segmentSize);
+        StreamData s3 = createStreamData(in, size3, rao, 2 * segmentSize, 3 * segmentSize);
+        StreamData s4 = createStreamData(in, size4, rao, 3 * segmentSize, rao.available());
 
-        int offsSegment3 = 2 * segmentSize;
-        StreamData s2 = createStreamData(in, size2, rao, segmentSize, offsSegment3);
+        while (true) {
+            boolean m1 = s1.decodeByte();
+            boolean m2 = s2.decodeByte();
+            boolean m3 = s3.decodeByte();
+            boolean m4 = s4.decodeByte();
 
-        int offsSegment4 = offsSegment3 + segmentSize;
-        StreamData s3 = createStreamData(in, size3, rao, offsSegment3, offsSegment4);
-        StreamData s4 = createStreamData(in, size4, rao, offsSegment4, rao.available());
-
-        while (s1.out.available() > 0 || s2.out.available() > 0 ||
-                s3.out.available() > 0 || s4.out.available() > 0) {
-            s1.in.decodeByte(s1.out);
-            s2.in.decodeByte(s2.out);
-            s3.in.decodeByte(s3.out);
-            s4.in.decodeByte(s4.out);
+            if (!m1 && !m2 && !m3 && !m4)
+                break;
         }
     }
 
@@ -191,6 +190,11 @@ public class HuffmanDecompressor {
 
         private final HuffmanBitBackwardWindowDecorator in;
         private final RandomAccess out;
+
+        public boolean decodeByte() {
+            in.decodeByte(out);
+            return out.available() > 0;
+        }
 
     }
 
