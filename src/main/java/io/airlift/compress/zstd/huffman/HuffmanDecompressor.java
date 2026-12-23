@@ -142,7 +142,7 @@ public class HuffmanDecompressor {
         HuffmanBackwardWindow hbw = new HuffmanBackwardWindow(bd, tableLog, symbols, numbersOfBits);
 
         while (out.available() >= 4) {
-            if (loadUntilByteBoundary(hbw))
+            if (hbw.availableBits() < Long.SIZE)
                 break;
 
             hbw.decodeByte(out);
@@ -178,13 +178,13 @@ public class HuffmanDecompressor {
         RandomAccess out4 = rao.slice(offsSegment4, rao.available());
 
         while (rao.available() >= 8) {
-            if (loadUntilByteBoundary(hbw1))
+            if (hbw1.availableBits() < Long.SIZE)
                 break;
-            if (loadUntilByteBoundary(hbw2))
+            if (hbw2.availableBits() < Long.SIZE)
                 break;
-            if (loadUntilByteBoundary(hbw3))
+            if (hbw3.availableBits() < Long.SIZE)
                 break;
-            if (loadUntilByteBoundary(hbw4))
+            if (hbw4.availableBits() < Long.SIZE)
                 break;
 
             hbw1.decodeByte(out1);
@@ -201,20 +201,6 @@ public class HuffmanDecompressor {
         hbw2.decodeTail(out2);
         hbw3.decodeTail(out3);
         hbw4.decodeTail(out4);
-    }
-
-    /**
-     * {@link BitBackwardWindow#load()} shifts in one byte. Repeat until fewer than eight bits are consumed,
-     * so the following symbols fit in the register.
-     *
-     * @return {@code true} when a byte is still required and the hbw has none left
-     */
-    private static boolean loadUntilByteBoundary(HuffmanBackwardWindow hbw) {
-        while (hbw.getBitsConsumed() >= 8)
-            if (hbw.load())
-                return true;
-
-        return false;
     }
 
     private HuffmanBackwardWindow createStream(In in, int totalBytes) throws IOException {
