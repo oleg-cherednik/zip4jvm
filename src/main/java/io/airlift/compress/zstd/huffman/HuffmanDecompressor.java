@@ -141,17 +141,11 @@ public class HuffmanDecompressor {
         ByteSupplier numbersOfBits = i -> this.numbersOfBits[i];
         HuffmanBackwardWindow hbw = new HuffmanBackwardWindow(bd, tableLog, symbols, numbersOfBits);
 
-        while (out.available() >= 4) {
-            if (hbw.availableBits() < Long.SIZE)
-                break;
-
-            hbw.decodeByte(out);
-            hbw.decodeByte(out);
-            hbw.decodeByte(out);
+        while (out.available() > 0) {
             hbw.decodeByte(out);
         }
 
-        hbw.decodeTail(out);
+        verify(in.available() == 0 && hbw.availableBits() == 0, "Bit stream is not fully consumed");
     }
 
     public void decode4Streams(In in, RandomAccess rao) throws IOException {
