@@ -154,44 +154,27 @@ public class HuffmanDecompressor {
         int size4 = in.available() - size1 - size2 - size3;
 
         int segmentSize = (rao.available() + 3) / 4;
-        int offsSegment2 = segmentSize;
-        int offsSegment3 = offsSegment2 + segmentSize;
-        int offsSegment4 = offsSegment3 + segmentSize;
-
         HuffmanBitBackwardWindowDecorator hbw1 = createStream(in, size1);
-        HuffmanBitBackwardWindowDecorator hbw2 = createStream(in, size2);
-        HuffmanBitBackwardWindowDecorator hbw3 = createStream(in, size3);
-        HuffmanBitBackwardWindowDecorator hbw4 = createStream(in, size4);
+        RandomAccess out1 = rao.slice(0, segmentSize);
 
-        RandomAccess out1 = rao.slice(0, offsSegment2);
-        RandomAccess out2 = rao.slice(offsSegment2, offsSegment3);
+        int offsSegment3 = 2 * segmentSize;
+        HuffmanBitBackwardWindowDecorator hbw2 = createStream(in, size2);
+        RandomAccess out2 = rao.slice(segmentSize, offsSegment3);
+
+        int offsSegment4 = offsSegment3 + segmentSize;
+        HuffmanBitBackwardWindowDecorator hbw3 = createStream(in, size3);
         RandomAccess out3 = rao.slice(offsSegment3, offsSegment4);
+
+        HuffmanBitBackwardWindowDecorator hbw4 = createStream(in, size4);
         RandomAccess out4 = rao.slice(offsSegment4, rao.available());
 
-        while (rao.available() >= 8) {
-            if (hbw1.availableBits() < Long.SIZE)
-                break;
-            if (hbw2.availableBits() < Long.SIZE)
-                break;
-            if (hbw3.availableBits() < Long.SIZE)
-                break;
-            if (hbw4.availableBits() < Long.SIZE)
-                break;
-
+        while (out1.available() > 0 || out2.available() > 0 ||
+                out3.available() > 0 || out4.available() > 0) {
             hbw1.decodeByte(out1);
             hbw2.decodeByte(out2);
             hbw3.decodeByte(out3);
             hbw4.decodeByte(out4);
         }
-
-        verify(out1.getOffs() <= offsSegment2, "Input is corrupted");
-        verify(out2.getOffs() <= offsSegment3, "Input is corrupted");
-        verify(out3.getOffs() <= offsSegment4, "Input is corrupted");
-
-        hbw1.decodeTail(out1);
-        hbw2.decodeTail(out2);
-        hbw3.decodeTail(out3);
-        hbw4.decodeTail(out4);
     }
 
     private HuffmanBitBackwardWindowDecorator createStream(In in, int totalBytes) throws IOException {

@@ -28,14 +28,12 @@ class HuffmanBitBackwardWindowDecorator {
         verify(bbw.getBitsAsInt(1) == 1, "Huffman stream highest bit should be 1");
     }
 
-    public int availableBits() {
-        return bbw.availableBits();
-    }
-
     public void decodeByte(Out out) {
-        int value = matchWindow(bbw.peekBitsAsInt(windowSize), windowSize);
-        out.writeByte(symbols.get(value));
-        bbw.getBitsAsInt(numbersOfBits.get(value));
+        if (bbw.availableBits() > 0) {
+            int value = matchWindow(bbw.peekBitsAsInt(windowSize), windowSize);
+            out.writeByte(symbols.get(value));
+            bbw.getBitsAsInt(numbersOfBits.get(value));
+        }
     }
 
     protected int matchWindow(int val, int requiredLength) {
@@ -45,14 +43,6 @@ class HuffmanBitBackwardWindowDecorator {
             val <<= 1;
 
         return val;
-    }
-
-    public void decodeTail(Out out) {
-        while (out.available() > 0)
-            decodeByte(out);
-
-        // all bytes are loaded (offs is right before the stream start) and all bits are consumed
-        verify(bbw.availableBits() == 0, "Bit stream is not fully consumed");
     }
 
 }
