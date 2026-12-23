@@ -33,15 +33,9 @@ public class BitBackwardWindow {
         init();
     }
 
-    /**
-     * Loads the last byte into {@link #bits} and sets {@link #bitsConsumed} past the end mark. The cursor
-     * moves to the previous byte, or to {@code -1} when the range is that single byte.
-     */
     private void init() {
-        int lastByte = in.getByte();
-        bits = lastByte;
-        // the other seven bytes of the register are not loaded yet, so they count as consumed
-        bitsConsumed -= highestBit(lastByte) + 1;
+        bits = in.getByte();
+        bitsConsumed -= highestBit((int) bits) + 1;
     }
 
     /**
@@ -95,7 +89,8 @@ public class BitBackwardWindow {
             if (in.available() <= 0)
                 break;
 
-            bits = (bits << 8) | in.getByte();
+            int b = in.getByte();
+            bits = (bits << 8) | b;
             bitsConsumed -= 8;
         }
     }
