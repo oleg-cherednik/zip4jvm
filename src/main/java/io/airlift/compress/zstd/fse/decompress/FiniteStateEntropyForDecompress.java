@@ -18,7 +18,6 @@ import io.airlift.compress.zstd.Out;
 import io.airlift.compress.zstd.huffman.HuffmanConst;
 import io.airlift.compress.zstd.io.BackwardIn;
 import io.airlift.compress.zstd.io.BitBackwardInputDecorator;
-import lombok.AllArgsConstructor;
 
 import static io.airlift.compress.zstd.model.Constants.SIZE_OF_QWORD;
 import static io.airlift.compress.zstd.model.Util.highestBit;
@@ -39,6 +38,7 @@ public class FiniteStateEntropyForDecompress {
         verify(bd.getTotalBytes() >= 1, "Bitstream is empty");
 
         LocalStream ls = new LocalStream(
+                bd,
                 readHead(bd, Math.min(bd.getTotalBytes(), SIZE_OF_QWORD)),
                 getBitsConsumed(bd)
         );
@@ -193,11 +193,48 @@ public class FiniteStateEntropyForDecompress {
         return (bitContainer << bitsConsumed) >>> 1 >>> (Long.SIZE - numberOfBits - 1);
     }
 
-    @AllArgsConstructor
     private static final class LocalStream {
 
+        private BackwardIn in;
         private long bits;
         private int bitsConsumed;
+
+        public LocalStream(BackwardIn in, long bits, int bitsConsumed) {
+            this.in = in;
+            this.bits = bits;
+            this.bitsConsumed = bitsConsumed;
+        }
+
+        private boolean overflow;
+        private boolean done;
+
+        public void load() {
+            overflow = false;
+            done = false;
+
+            if (bitsConsumed > 64) {
+                overflow = true;
+                done = true;
+                return;
+            }
+
+            // offs is right before the loaded window, i.e. on the next byte to load
+            if (in.getOffs() < 0) {
+                done = true;
+                return;
+            }
+
+            // shift in a new byte for each fully consumed one, until the stream start is reached
+            int bytes = bitsConsumed / 8;
+
+            for (; bytes > 0 && in.getOffs() >= 0; bytes--) {
+                bits = (bits << 8) | in.getByte();
+                bitsConsumed -= 8;
+            }
+
+            done = bytes > 0;
+        }
+
     }
 
 }
