@@ -137,13 +137,7 @@ public class HuffmanDecompressor {
     }
 
     public void decodeSingleStream(In in, Out out) throws IOException {
-        BackwardIn bd = new BackwardIn(in);
-        ByteSupplier symbols = i -> this.symbols[i];
-        ByteSupplier numbersOfBits = i -> this.numbersOfBits[i];
-        HuffmanBackwardWindow hbw = new HuffmanBackwardWindow(new BitBackwardWindow(bd),
-                                                              tableLog,
-                                                              symbols,
-                                                              numbersOfBits);
+        HuffmanBackwardWindow hbw = createStream(in, in.available());
 
         while (out.available() > 0) {
             hbw.decodeByte(out);
@@ -202,10 +196,13 @@ public class HuffmanDecompressor {
     }
 
     private HuffmanBackwardWindow createStream(In in, int totalBytes) throws IOException {
-        BackwardIn bd = new BackwardIn(BoundInDecorator.create(in, totalBytes));
+        if (in.available() > totalBytes)
+            in = BoundInDecorator.create(in, totalBytes);
+
+        BitBackwardWindow bbw = new BitBackwardWindow(new BackwardIn(in));
         ByteSupplier symbols = i -> this.symbols[i];
         ByteSupplier numbersOfBits = i -> this.numbersOfBits[i];
-        return new HuffmanBackwardWindow(new BitBackwardWindow(bd), tableLog, symbols, numbersOfBits);
+        return new HuffmanBackwardWindow(bbw, tableLog, symbols, numbersOfBits);
     }
 
 }
