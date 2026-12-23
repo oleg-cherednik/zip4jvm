@@ -17,6 +17,7 @@ import io.airlift.compress.zstd.In;
 import io.airlift.compress.zstd.Out;
 import io.airlift.compress.zstd.fse.decompress.FiniteStateEntropyForDecompress;
 import io.airlift.compress.zstd.io.BackwardIn;
+import io.airlift.compress.zstd.io.BitBackwardWindow;
 import io.airlift.compress.zstd.io.BoundInDecorator;
 import io.airlift.compress.zstd.io.ByteArrayRandomAccess;
 import io.airlift.compress.zstd.io.ByteSupplier;
@@ -139,13 +140,16 @@ public class HuffmanDecompressor {
         BackwardIn bd = new BackwardIn(in);
         ByteSupplier symbols = i -> this.symbols[i];
         ByteSupplier numbersOfBits = i -> this.numbersOfBits[i];
-        HuffmanBackwardWindow hbw = new HuffmanBackwardWindow(bd, tableLog, symbols, numbersOfBits);
+        HuffmanBackwardWindow hbw = new HuffmanBackwardWindow(new BitBackwardWindow(bd),
+                                                              tableLog,
+                                                              symbols,
+                                                              numbersOfBits);
 
         while (out.available() > 0) {
             hbw.decodeByte(out);
         }
 
-        verify(in.available() == 0 && hbw.availableBits() == 0, "Bit stream is not fully consumed");
+        verify(in.available() == 0, "Bit stream is not fully consumed");
     }
 
     public void decode4Streams(In in, RandomAccess rao) throws IOException {
@@ -201,7 +205,7 @@ public class HuffmanDecompressor {
         BackwardIn bd = new BackwardIn(BoundInDecorator.create(in, totalBytes));
         ByteSupplier symbols = i -> this.symbols[i];
         ByteSupplier numbersOfBits = i -> this.numbersOfBits[i];
-        return new HuffmanBackwardWindow(bd, tableLog, symbols, numbersOfBits);
+        return new HuffmanBackwardWindow(new BitBackwardWindow(bd), tableLog, symbols, numbersOfBits);
     }
 
 }

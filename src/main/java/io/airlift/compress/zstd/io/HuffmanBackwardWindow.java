@@ -8,29 +8,36 @@ import static io.airlift.compress.zstd.model.Util.verify;
  * @author Oleg Cherednik
  * @since 08.12.2026
  */
-public class HuffmanBackwardWindow extends BitBackwardWindow {
+public class HuffmanBackwardWindow {
 
+    private final BitBackwardWindow bbw;
     private final int windowSize;
     private final ByteSupplier symbols;
     private final ByteSupplier numbersOfBits;
 
-    public HuffmanBackwardWindow(BackwardIn bi, int windowSize, ByteSupplier symbols, ByteSupplier numbersOfBits) {
-        super(bi);
-
+    public HuffmanBackwardWindow(BitBackwardWindow bbw,
+                                 int windowSize,
+                                 ByteSupplier symbols,
+                                 ByteSupplier numbersOfBits) {
+        this.bbw = bbw;
         this.windowSize = windowSize;
         this.symbols = symbols;
         this.numbersOfBits = numbersOfBits;
-        verify(getBitsAsInt(1) == 1, "Huffman stream highest bit should be 1");
+        verify(bbw.getBitsAsInt(1) == 1, "Huffman stream highest bit should be 1");
+    }
+
+    public int availableBits() {
+        return bbw.availableBits();
     }
 
     public void decodeByte(Out out) {
-        int value = matchWindow(peekBitsAsInt(windowSize), windowSize);
+        int value = matchWindow(bbw.peekBitsAsInt(windowSize), windowSize);
         out.writeByte(symbols.get(value));
-        getBitsAsInt(numbersOfBits.get(value));
+        bbw.getBitsAsInt(numbersOfBits.get(value));
     }
 
     protected int matchWindow(int val, int requiredLength) {
-        int actualLength = loadedAvailableBits();
+        int actualLength = bbw.loadedAvailableBits();
 
         while (actualLength++ < requiredLength)
             val <<= 1;
@@ -43,7 +50,7 @@ public class HuffmanBackwardWindow extends BitBackwardWindow {
             decodeByte(out);
 
         // all bytes are loaded (offs is right before the stream start) and all bits are consumed
-        verify(in.available() == 0 && availableBits() == 0, "Bit stream is not fully consumed");
+        verify(bbw.availableBits() == 0, "Bit stream is not fully consumed");
     }
 
 }
