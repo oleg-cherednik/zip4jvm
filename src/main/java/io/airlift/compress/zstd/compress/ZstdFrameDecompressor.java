@@ -18,7 +18,6 @@ import io.airlift.compress.zstd.fse.decompress.FiniteStateEntropyForDecompress;
 import io.airlift.compress.zstd.fse.decompress.FseTableForDecompressReader;
 import io.airlift.compress.zstd.huffman.HuffmanDecompressor;
 import io.airlift.compress.zstd.io.BackwardIn;
-import io.airlift.compress.zstd.io.BitBackwardInputDecorator;
 import io.airlift.compress.zstd.io.BoundInDecorator;
 import io.airlift.compress.zstd.io.ByteArrayRandomAccess;
 import io.airlift.compress.zstd.io.SequencesInitializer;
@@ -339,15 +338,11 @@ public class ZstdFrameDecompressor implements AutoCloseable {
                 sequenceCount--;
 
                 // refill the 64-bit container; after this at least 57 (64 - 7) bits are available
-                BitBackwardInputDecorator bbid1 = new BitBackwardInputDecorator(bi,
-                                                                                sequenceInitializer.getBits(),
-                                                                                sequenceInitializer.getBitsConsumed());
-                sequenceInitializer.setBitsConsumed(bbid1.getBitsConsumed());
-                sequenceInitializer.setBits(bbid1.getBits());
+                sequenceInitializer.load();
 
                 // more bits were consumed than the bitstream contains: this is only acceptable after the last
                 // sequence, otherwise the stream is corrupted
-                if (bbid1.isOverflow()) {
+                if (sequenceInitializer.isOverflow()) {
                     verify(sequenceCount == 0, "Not all sequences were consumed");
                     break;
                 }
@@ -430,11 +425,7 @@ public class ZstdFrameDecompressor implements AutoCloseable {
                 // most 28 + 16 = 44 < 57, so they always fit. The same as in the reference implementation.
                 int totalBits = literalsLengthBits + matchLengthBits + offsetCode;
                 if (totalBits > 64 - 7 - (LITERAL_LENGTH_TABLE_LOG + MATCH_LENGTH_TABLE_LOG + OFFSET_TABLE_LOG)) {
-                    BitBackwardInputDecorator bbid2 = new BitBackwardInputDecorator(bi,
-                                                                                    sequenceInitializer.getBits(),
-                                                                                    sequenceInitializer.getBitsConsumed());
-                    sequenceInitializer.setBitsConsumed(bbid2.getBitsConsumed());
-                    sequenceInitializer.setBits(bbid2.getBits());
+                    sequenceInitializer.load();
                 }
 
                 // Literals_Length = Baseline + readNBits(Number_of_Bits); codes 0-15 have no additional bits (Table 16)

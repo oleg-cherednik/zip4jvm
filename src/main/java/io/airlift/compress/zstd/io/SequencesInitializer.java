@@ -47,6 +47,38 @@ public class SequencesInitializer {
         }
     }
 
+    @Getter
+    private boolean overflow;
+    @Getter
+    private boolean done;
+
+    public void load() {
+        overflow = false;
+        done = false;
+
+        if (bitsConsumed > 64) {
+            overflow = true;
+            done = true;
+            return;
+        }
+
+        // offs is right before the loaded window, i.e. on the next byte to load
+        if (in.getOffs() < 0) {
+            done = true;
+            return;
+        }
+
+        // shift in a new byte for each fully consumed one, until the stream start is reached
+        int bytes = bitsConsumed / 8;
+
+        for (; bytes > 0 && in.getOffs() >= 0; bytes--) {
+            bits = (bits << 8) | in.getByte();
+            bitsConsumed -= 8;
+        }
+
+        done = bytes > 0;
+    }
+
     private long readTail(int totalBytes) {
         long bits = 0;
 
