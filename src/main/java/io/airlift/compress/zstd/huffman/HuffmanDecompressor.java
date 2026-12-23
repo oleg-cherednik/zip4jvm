@@ -154,8 +154,8 @@ public class HuffmanDecompressor {
         int size4 = in.available() - size1 - size2 - size3;
 
         int segmentSize = (rao.available() + 3) / 4;
-
-        StreamData s1 = createStreamData(in, size1, segmentSize, rao);
+        HuffmanBitBackwardWindowDecorator hbw1 = createStream(in, size1);
+        RandomAccess out1 = rao.slice(0, segmentSize);
 
         int offsSegment3 = 2 * segmentSize;
         HuffmanBitBackwardWindowDecorator hbw2 = createStream(in, size2);
@@ -168,17 +168,13 @@ public class HuffmanDecompressor {
         HuffmanBitBackwardWindowDecorator hbw4 = createStream(in, size4);
         RandomAccess out4 = rao.slice(offsSegment4, rao.available());
 
-        while (s1.out.available() > 0 || out2.available() > 0 ||
+        while (out1.available() > 0 || out2.available() > 0 ||
                 out3.available() > 0 || out4.available() > 0) {
-            s1.in.decodeByte(s1.out);
+            hbw1.decodeByte(out1);
             hbw2.decodeByte(out2);
             hbw3.decodeByte(out3);
             hbw4.decodeByte(out4);
         }
-    }
-
-    private StreamData createStreamData(In in, int size, int segmentSize, RandomAccess rao) throws IOException {
-        return new StreamData(createStream(in, size), rao.slice(0, segmentSize));
     }
 
     private HuffmanBitBackwardWindowDecorator createStream(In in, int totalBytes) throws IOException {
@@ -189,14 +185,6 @@ public class HuffmanDecompressor {
         ByteSupplier symbols = i -> this.symbols[i];
         ByteSupplier numbersOfBits = i -> this.numbersOfBits[i];
         return new HuffmanBitBackwardWindowDecorator(bbw, tableLog, symbols, numbersOfBits);
-    }
-
-    @RequiredArgsConstructor
-    private static final class StreamData {
-
-        private final HuffmanBitBackwardWindowDecorator in;
-        private final RandomAccess out;
-
     }
 
 }
