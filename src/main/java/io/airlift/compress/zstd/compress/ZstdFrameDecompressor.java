@@ -329,11 +329,8 @@ public class ZstdFrameDecompressor implements AutoCloseable {
             // Literals_Length_State, Offset_State, Match_Length_State
             // https://www.rfc-editor.org/rfc/rfc8878.html#section-3.1.1.3.2.1.2
             int literalsLengthState = (int) sequenceInitializer.peekBits(currentLiteralsLengthTable.log2Size);
-
             int offsetCodesState = (int) sequenceInitializer.peekBits(currentOffsetCodesTable.log2Size);
-
             int matchLengthState = (int) sequenceInitializer.peekBits(currentMatchLengthTable.log2Size);
-
             int sequenceCount = sequenceHeader.getSequenceCount();
 
             // sequences are decoded in order from first to last, Number_of_Sequences times
@@ -378,10 +375,7 @@ public class ZstdFrameDecompressor implements AutoCloseable {
                 // https://www.rfc-editor.org/rfc/rfc8878.html#section-3.1.1.3.2.1.1
                 int offset = OFFSET_CODES_BASE[offsetCode];
                 if (offsetCode > 0) {
-                    offset += peekBits(sequenceInitializer.getBitsConsumed(),
-                                       sequenceInitializer.getBits(),
-                                       offsetCode);
-                    sequenceInitializer.setBitsConsumed(sequenceInitializer.getBitsConsumed() + offsetCode);
+                    offset += sequenceInitializer.peekBits(offsetCode);
                 }
 
                 // Repeat Offsets; prevOffs = {Repeated_Offset1, Repeated_Offset2, Repeated_Offset3}
@@ -427,10 +421,7 @@ public class ZstdFrameDecompressor implements AutoCloseable {
                 // https://www.rfc-editor.org/rfc/rfc8878.html#section-3.1.1.3.2.1.1
                 int matchLength = MATCH_LENGTH_BASE[matchLengthCode];
                 if (matchLengthCode > 31) {
-                    matchLength += peekBits(sequenceInitializer.getBitsConsumed(),
-                                            sequenceInitializer.getBits(),
-                                            matchLengthBits);
-                    sequenceInitializer.setBitsConsumed(sequenceInitializer.getBitsConsumed() + matchLengthBits);
+                    matchLength += sequenceInitializer.peekBits(matchLengthBits);
                 }
 
                 // not a part of the spec: reload the bit container if there could be not enough bits left for the
@@ -450,10 +441,7 @@ public class ZstdFrameDecompressor implements AutoCloseable {
                 // https://www.rfc-editor.org/rfc/rfc8878.html#section-3.1.1.3.2.1.1
                 int literalsLength = LITERALS_LENGTH_BASE[literalsLengthCode];
                 if (literalsLengthCode > 15) {
-                    literalsLength += peekBits(sequenceInitializer.getBitsConsumed(),
-                                               sequenceInitializer.getBits(),
-                                               literalsLengthBits);
-                    sequenceInitializer.setBitsConsumed(sequenceInitializer.getBitsConsumed() + literalsLengthBits);
+                    literalsLength += sequenceInitializer.peekBits(literalsLengthBits);
                 }
 
                 // update FSE states in order: Literals_Length_State, Match_Length_State, Offset_State
@@ -467,10 +455,7 @@ public class ZstdFrameDecompressor implements AutoCloseable {
 
                 numberOfBits = currentLiteralsLengthTable.numberOfBits[literalsLengthState];
                 literalsLengthState = (int) (currentLiteralsLengthTable.newState[literalsLengthState]
-                        + peekBits(sequenceInitializer.getBitsConsumed(),
-                                   sequenceInitializer.getBits(),
-                                   numberOfBits)); // <= 9 bits
-                sequenceInitializer.setBitsConsumed(sequenceInitializer.getBitsConsumed() + numberOfBits);
+                        + sequenceInitializer.peekBits(numberOfBits)); // <= 9 bits
 
                 numberOfBits = currentMatchLengthTable.numberOfBits[matchLengthState];
                 matchLengthState = (int) (currentMatchLengthTable.newState[matchLengthState]
