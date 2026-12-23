@@ -16,6 +16,7 @@ package io.airlift.compress.zstd.io;
 import io.airlift.compress.zstd.In;
 import lombok.AccessLevel;
 import lombok.Getter;
+import org.apache.commons.io.IOUtils;
 
 import java.io.IOException;
 
@@ -54,6 +55,10 @@ public class BackwardIn {
         offs = totalBytes - 1;
     }
 
+    public int available() {
+        return offs < 0 ? 0 : offs + 1;
+    }
+
     /**
      * Unsigned value ({@code 0..255}) of the last copied byte. That byte carries the bitstream end mark. The
      * cursor does not move.
@@ -63,10 +68,16 @@ public class BackwardIn {
     }
 
     /**
-     * Returns the byte at {@link #offs} as an unsigned value ({@code 0..255}) and moves the cursor one byte
-     * toward the start of the range.
+     * Returns the byte at {@link #offs} as an unsigned value ({@code 0..255})
+     * and moves the cursor one byte toward the start of the range.
+     *
+     * @return a byte from the stream or {@link IOUtils#EOF} in case of no more
+     *         available bytes to read
      */
     public int getByte() {
+        if (offs < 0)
+            return IOUtils.EOF;
+
         int res = buf[offs] & 0xFF;
         offs -= SIZE_OF_BYTE;
         return res;

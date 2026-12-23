@@ -36,7 +36,7 @@ public class BitBackwardWindow {
      * every 0-bit above it, and the seven bytes not loaded yet. Each payload bit that is read increases
      * this value. {@link #load()} decreases it by eight for the byte it shifts in.
      */
-    protected int bitsConsumed;
+    protected int bitsConsumed = Long.SIZE;
 
     /**
      * Set by {@link #load()} when {@link #bitsConsumed} is above 64. The window no longer holds the next
@@ -93,6 +93,19 @@ public class BitBackwardWindow {
     }
 
     /**
+     * Retrieves total available bits.
+     *
+     * @return amount of available bits
+     */
+    public int availableBits() {
+        return in.available() * 8 + loadedAvailableBits();
+    }
+
+    protected int loadedAvailableBits() {
+        return Long.SIZE - bitsConsumed;
+    }
+
+    /**
      * Peek up to {@code num} next bits, but do not move {@code bitsConsumed}.
      *
      * @param num amount of bit to peek ({@link Integer#SIZE} max)
@@ -100,11 +113,45 @@ public class BitBackwardWindow {
      */
     public int peekBitsAsInt(int num) {
         num = Math.min(num, Integer.SIZE);
-        int value = (int) peekBitsFast(num);
+        loadRequiredBits(num);
+        return peekBitsFast(num);
+    }
+
+    public int getBitsAsInt(int num) {
+        num = Math.min(num, Integer.SIZE);
+        loadRequiredBits(num);
+
+        num = Math.min(loadedAvailableBits(), num);
+        int value = peekBitsFast(num);
+        bitsConsumed += num;
+
+        int mask = 0x0;
+
+        for (int i = 0; i < loadedAvailableBits(); i++)
+            mask = mask << 1 | 0x1;
+
+        bits &= mask;
+
         return value;
     }
 
-    private long peekBitsFast(int num) {
+    protected void loadRequiredBits(int requiredBits) {
+        if (requiredBits <= loadedAvailableBits())
+            return;
+
+        int bytesToRead = (int) Math.ceil((requiredBits - loadedAvailableBits()) / 8.0);
+
+        for (int i = 0; i < bytesToRead; i++) {
+            if (in.available() <= 0)
+                break;
+
+            bits = (bits << 8) | in.getByte();
+            bitsConsumed -= 8;
+        }
+    }
+
+    protected int peekBitsFast(int num) {
+        num = Math.min(loadedAvailableBits(), num);
         int b = Long.SIZE - num;
         long a = bits;
 
@@ -113,7 +160,7 @@ public class BitBackwardWindow {
         for (int i = 0; i < b; i++)
             a >>>= 1;
 
-        return a;
+        return (int) a;
     }
 
 }

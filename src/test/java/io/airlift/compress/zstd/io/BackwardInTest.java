@@ -1,5 +1,6 @@
 package io.airlift.compress.zstd.io;
 
+import org.apache.commons.io.IOUtils;
 import org.testng.annotations.Test;
 
 import java.io.IOException;
@@ -57,6 +58,23 @@ public class BackwardInTest {
 
         assertThat(in.getOffs()).isEqualTo(data.length - 1);
         assertThat(in.getByte()).isEqualTo(0x70);
+    }
+
+    public void shouldCorrectlyCountAvailableBytes() throws IOException {
+        byte[] data = { 0x11, 0x22, 0x70 };
+        BackwardIn in = new BackwardIn(new ByteArrayRandomAccess(data));
+
+        assertThat(in.available()).isEqualTo(3);
+
+        in.getByte();
+        assertThat(in.available()).isEqualTo(2);
+
+        in.getByte();
+        assertThat(in.available()).isEqualTo(1);
+
+        in.getByte();
+        assertThat(in.available()).isEqualTo(0);
+        assertThat(in.getByte()).isEqualTo(IOUtils.EOF);
     }
 
 }
