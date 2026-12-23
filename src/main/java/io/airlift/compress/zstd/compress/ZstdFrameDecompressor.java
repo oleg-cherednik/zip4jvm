@@ -20,7 +20,7 @@ import io.airlift.compress.zstd.huffman.HuffmanDecompressor;
 import io.airlift.compress.zstd.io.BackwardIn;
 import io.airlift.compress.zstd.io.BoundInDecorator;
 import io.airlift.compress.zstd.io.ByteArrayRandomAccess;
-import io.airlift.compress.zstd.io.SequencesInitializer;
+import io.airlift.compress.zstd.io.SequencesReader;
 import io.airlift.compress.zstd.model.BlockHeader;
 import io.airlift.compress.zstd.model.FrameHeader;
 import io.airlift.compress.zstd.model.LiteralsSectionHeader;
@@ -322,14 +322,14 @@ public class ZstdFrameDecompressor implements AutoCloseable {
             // https://www.rfc-editor.org/rfc/rfc8878.html#section-3.1.1.3.2.1.2
             // https://www.rfc-editor.org/rfc/rfc8878.html#section-4.1
             BackwardIn bi = new BackwardIn(BoundInDecorator.create(in, (int) (inputLimit - in.getPos())));
-            SequencesInitializer sequenceInitializer = new SequencesInitializer(bi);
+            SequencesReader sequenceReader = new SequencesReader(bi);
 
             // initial FSE states, each uses Accuracy_Log bits of its table, in order:
             // Literals_Length_State, Offset_State, Match_Length_State
             // https://www.rfc-editor.org/rfc/rfc8878.html#section-3.1.1.3.2.1.2
-            int literalsLengthState = (int) sequenceInitializer.peekBits(currentLiteralsLengthTable.log2Size);
-            int offsetCodesState = (int) sequenceInitializer.peekBits(currentOffsetCodesTable.log2Size);
-            int matchLengthState = (int) sequenceInitializer.peekBits(currentMatchLengthTable.log2Size);
+            int literalsLengthState = (int) sequenceReader.peekBits(currentLiteralsLengthTable.log2Size);
+            int offsetCodesState = (int) sequenceReader.peekBits(currentOffsetCodesTable.log2Size);
+            int matchLengthState = (int) sequenceReader.peekBits(currentMatchLengthTable.log2Size);
             int sequenceCount = sequenceHeader.getSequenceCount();
 
             // sequences are decoded in order from first to last, Number_of_Sequences times
@@ -338,11 +338,11 @@ public class ZstdFrameDecompressor implements AutoCloseable {
                 sequenceCount--;
 
                 // refill the 64-bit container; after this at least 57 (64 - 7) bits are available
-                sequenceInitializer.load();
+                sequenceReader.load();
 
                 // more bits were consumed than the bitstream contains: this is only acceptable after the last
                 // sequence, otherwise the stream is corrupted
-                if (sequenceInitializer.isOverflow()) {
+                if (sequenceReader.isOverflow()) {
                     verify(sequenceCount == 0, "Not all sequences were consumed");
                     break;
                 }
@@ -370,7 +370,7 @@ public class ZstdFrameDecompressor implements AutoCloseable {
                 // https://www.rfc-editor.org/rfc/rfc8878.html#section-3.1.1.3.2.1.1
                 int offset = OFFSET_CODES_BASE[offsetCode];
                 if (offsetCode > 0) {
-                    offset += sequenceInitializer.peekBits(offsetCode);
+                    offset += sequenceReader.peekBits(offsetCode);
                 }
 
                 // Repeat Offsets; prevOffs = {Repeated_Offset1, Repeated_Offset2, Repeated_Offset3}
@@ -416,7 +416,7 @@ public class ZstdFrameDecompressor implements AutoCloseable {
                 // https://www.rfc-editor.org/rfc/rfc8878.html#section-3.1.1.3.2.1.1
                 int matchLength = MATCH_LENGTH_BASE[matchLengthCode];
                 if (matchLengthCode > 31) {
-                    matchLength += sequenceInitializer.peekBits(matchLengthBits);
+                    matchLength += sequenceReader.peekBits(matchLengthBits);
                 }
 
                 // not a part of the spec: reload the bit container if there could be not enough bits left for the
@@ -425,14 +425,14 @@ public class ZstdFrameDecompressor implements AutoCloseable {
                 // most 28 + 16 = 44 < 57, so they always fit. The same as in the reference implementation.
                 int totalBits = literalsLengthBits + matchLengthBits + offsetCode;
                 if (totalBits > 64 - 7 - (LITERAL_LENGTH_TABLE_LOG + MATCH_LENGTH_TABLE_LOG + OFFSET_TABLE_LOG)) {
-                    sequenceInitializer.load();
+                    sequenceReader.load();
                 }
 
                 // Literals_Length = Baseline + readNBits(Number_of_Bits); codes 0-15 have no additional bits (Table 16)
                 // https://www.rfc-editor.org/rfc/rfc8878.html#section-3.1.1.3.2.1.1
                 int literalsLength = LITERALS_LENGTH_BASE[literalsLengthCode];
                 if (literalsLengthCode > 15) {
-                    literalsLength += sequenceInitializer.peekBits(literalsLengthBits);
+                    literalsLength += sequenceReader.peekBits(literalsLengthBits);
                 }
 
                 // update FSE states in order: Literals_Length_State, Match_Length_State, Offset_State
@@ -446,15 +446,15 @@ public class ZstdFrameDecompressor implements AutoCloseable {
 
                 numberOfBits = currentLiteralsLengthTable.numberOfBits[literalsLengthState];
                 literalsLengthState = (int) (currentLiteralsLengthTable.newState[literalsLengthState]
-                        + sequenceInitializer.peekBits(numberOfBits)); // <= 9 bits
+                        + sequenceReader.peekBits(numberOfBits)); // <= 9 bits
 
                 numberOfBits = currentMatchLengthTable.numberOfBits[matchLengthState];
                 matchLengthState = (int) (currentMatchLengthTable.newState[matchLengthState]
-                        + sequenceInitializer.peekBits(numberOfBits)); // <= 9 bits
+                        + sequenceReader.peekBits(numberOfBits)); // <= 9 bits
 
                 numberOfBits = currentOffsetCodesTable.numberOfBits[offsetCodesState];
                 offsetCodesState = (int) (currentOffsetCodesTable.newState[offsetCodesState]
-                        + sequenceInitializer.peekBits(numberOfBits)); // <= 8 bits
+                        + sequenceReader.peekBits(numberOfBits)); // <= 8 bits
 
                 // Sequence Execution: (literals_length, offset, match_length)
                 // 1. copy literals_length bytes from the decoded literals to the output

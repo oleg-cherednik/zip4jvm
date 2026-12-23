@@ -11,7 +11,7 @@ import static io.airlift.compress.zstd.model.Util.verify;
  * @author Oleg Cherednik
  * @since 26.09.2026
  */
-public class SequencesInitializer {
+public class SequencesReader {
 
     private final BackwardIn in;
     @Getter
@@ -21,7 +21,7 @@ public class SequencesInitializer {
     @Setter
     private int bitsConsumed;
 
-    public SequencesInitializer(BackwardIn in) {
+    public SequencesReader(BackwardIn in) {
         this.in = in;
         init();
     }

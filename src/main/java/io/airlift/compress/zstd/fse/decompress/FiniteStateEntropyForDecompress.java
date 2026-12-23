@@ -18,6 +18,7 @@ import io.airlift.compress.zstd.Out;
 import io.airlift.compress.zstd.huffman.HuffmanConst;
 import io.airlift.compress.zstd.io.BackwardIn;
 import io.airlift.compress.zstd.io.BitBackwardInputDecorator;
+import lombok.AllArgsConstructor;
 
 import static io.airlift.compress.zstd.model.Constants.SIZE_OF_QWORD;
 import static io.airlift.compress.zstd.model.Util.highestBit;
@@ -37,24 +38,28 @@ public class FiniteStateEntropyForDecompress {
     public void decompress(BackwardIn bd, Out weights) {
         verify(bd.getTotalBytes() >= 1, "Bitstream is empty");
 
+        LocalStream ls = new LocalStream(
+                readHead(bd, Math.min(bd.getTotalBytes(), SIZE_OF_QWORD)),
+                getBitsConsumed(bd)
+        );
+
         // a stream shorter than SIZE_OF_LONG is read as is; getBitsConsumed() counts the missing bytes as consumed
-        long bits = readHead(bd, Math.min(bd.getTotalBytes(), SIZE_OF_QWORD));
-        int bitsConsumed = getBitsConsumed(bd);
+        int bitsConsumed = ls.bitsConsumed;
 
         // initialize first FSE stream
-        int state1 = (int) peekBits(bitsConsumed, bits, table.log2Size);
+        int state1 = (int) peekBits(bitsConsumed, ls.bits, table.log2Size);
         bitsConsumed = getBitsConsumed(bd) + table.log2Size;
 
-        BitBackwardInputDecorator bbid1 = new BitBackwardInputDecorator(bd, bits, bitsConsumed);
-        bits = bbid1.getBits();
+        BitBackwardInputDecorator bbid1 = new BitBackwardInputDecorator(bd, ls.bits, bitsConsumed);
+        ls.bits = bbid1.getBits();
         bitsConsumed = bbid1.getBitsConsumed();
 
         // initialize second FSE stream
-        int state2 = (int) peekBits(bitsConsumed, bits, table.log2Size);
+        int state2 = (int) peekBits(bitsConsumed, ls.bits, table.log2Size);
         bitsConsumed += table.log2Size;
 
-        BitBackwardInputDecorator bbid2 = new BitBackwardInputDecorator(bd, bits, bitsConsumed);
-        bits = bbid2.getBits();
+        BitBackwardInputDecorator bbid2 = new BitBackwardInputDecorator(bd, ls.bits, bitsConsumed);
+        ls.bits = bbid2.getBits();
         bitsConsumed = bbid2.getBitsConsumed();
 
         // decode 4 symbols per loop
@@ -63,28 +68,28 @@ public class FiniteStateEntropyForDecompress {
 
             weights.writeByte(table.symbol[state1]);
             numberOfBits = table.numberOfBits[state1];
-            state1 = (int) (table.newState[state1] + peekBits(bitsConsumed, bits, numberOfBits));
+            state1 = (int) (table.newState[state1] + peekBits(bitsConsumed, ls.bits, numberOfBits));
             bitsConsumed += numberOfBits;
 
             weights.writeByte(table.symbol[state2]);
             numberOfBits = table.numberOfBits[state2];
-            state2 = (int) (table.newState[state2] + peekBits(bitsConsumed, bits, numberOfBits));
+            state2 = (int) (table.newState[state2] + peekBits(bitsConsumed, ls.bits, numberOfBits));
             bitsConsumed += numberOfBits;
 
             weights.writeByte(table.symbol[state1]);
             numberOfBits = table.numberOfBits[state1];
-            state1 = (int) (table.newState[state1] + peekBits(bitsConsumed, bits, numberOfBits));
+            state1 = (int) (table.newState[state1] + peekBits(bitsConsumed, ls.bits, numberOfBits));
             bitsConsumed += numberOfBits;
 
             weights.writeByte(table.symbol[state2]);
             numberOfBits = table.numberOfBits[state2];
-            state2 = (int) (table.newState[state2] + peekBits(bitsConsumed, bits, numberOfBits));
+            state2 = (int) (table.newState[state2] + peekBits(bitsConsumed, ls.bits, numberOfBits));
             bitsConsumed += numberOfBits;
 
-            BitBackwardInputDecorator bbid3 = new BitBackwardInputDecorator(bd, bits, bitsConsumed);
+            BitBackwardInputDecorator bbid3 = new BitBackwardInputDecorator(bd, ls.bits, bitsConsumed);
             boolean done = bbid3.isDone();
             bitsConsumed = bbid3.getBitsConsumed();
-            bits = bbid3.getBits();
+            ls.bits = bbid3.getBits();
 
             if (done)
                 break;
@@ -93,12 +98,12 @@ public class FiniteStateEntropyForDecompress {
         while (true) {
             weights.writeByte(table.symbol[state1]);
             int numberOfBits = table.numberOfBits[state1];
-            state1 = (int) (table.newState[state1] + peekBits(bitsConsumed, bits, numberOfBits));
+            state1 = (int) (table.newState[state1] + peekBits(bitsConsumed, ls.bits, numberOfBits));
             bitsConsumed += numberOfBits;
 
-            BitBackwardInputDecorator bbid4 = new BitBackwardInputDecorator(bd, bits, bitsConsumed);
+            BitBackwardInputDecorator bbid4 = new BitBackwardInputDecorator(bd, ls.bits, bitsConsumed);
             bitsConsumed = bbid4.getBitsConsumed();
-            bits = bbid4.getBits();
+            ls.bits = bbid4.getBits();
 
             if (bbid4.isOverflow()) {
                 weights.writeByte(table.symbol[state2]);
@@ -107,12 +112,12 @@ public class FiniteStateEntropyForDecompress {
 
             weights.writeByte(table.symbol[state2]);
             int numberOfBits1 = table.numberOfBits[state2];
-            state2 = (int) (table.newState[state2] + peekBits(bitsConsumed, bits, numberOfBits1));
+            state2 = (int) (table.newState[state2] + peekBits(bitsConsumed, ls.bits, numberOfBits1));
             bitsConsumed += numberOfBits1;
 
-            BitBackwardInputDecorator bbid5 = new BitBackwardInputDecorator(bd, bits, bitsConsumed);
+            BitBackwardInputDecorator bbid5 = new BitBackwardInputDecorator(bd, ls.bits, bitsConsumed);
             bitsConsumed = bbid5.getBitsConsumed();
-            bits = bbid5.getBits();
+            ls.bits = bbid5.getBits();
 
             if (bbid5.isOverflow()) {
                 weights.writeByte(table.symbol[state1]);
@@ -189,6 +194,13 @@ public class FiniteStateEntropyForDecompress {
 
     private static long peekBits(int bitsConsumed, long bitContainer, int numberOfBits) {
         return (bitContainer << bitsConsumed) >>> 1 >>> (Long.SIZE - numberOfBits - 1);
+    }
+
+    @AllArgsConstructor
+    private static final class LocalStream {
+
+        private long bits;
+        private int bitsConsumed;
     }
 
 }
