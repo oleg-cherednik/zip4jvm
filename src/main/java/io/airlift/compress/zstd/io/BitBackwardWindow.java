@@ -1,7 +1,5 @@
 package io.airlift.compress.zstd.io;
 
-import lombok.Getter;
-
 import static io.airlift.compress.zstd.model.Util.highestBit;
 
 /**
@@ -11,7 +9,6 @@ import static io.airlift.compress.zstd.model.Util.highestBit;
  * @author Oleg Cherednik
  * @since 26.09.2026
  */
-@Getter
 public class BitBackwardWindow {
 
     protected final BackwardIn in;
