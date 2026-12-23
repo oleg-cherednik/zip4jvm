@@ -16,10 +16,9 @@ package io.airlift.compress.zstd.fse.decompress;
 import io.airlift.compress.zstd.In;
 import io.airlift.compress.zstd.Out;
 import io.airlift.compress.zstd.huffman.HuffmanConst;
-import io.airlift.compress.zstd.io.BitBackwardInputDecorator;
 import io.airlift.compress.zstd.io.BackwardIn;
+import io.airlift.compress.zstd.io.BitBackwardInputDecorator;
 
-import static io.airlift.compress.zstd.io.BitBackwardInputDecorator.peekBits;
 import static io.airlift.compress.zstd.model.Constants.SIZE_OF_QWORD;
 import static io.airlift.compress.zstd.model.Util.highestBit;
 import static io.airlift.compress.zstd.model.Util.verify;
@@ -186,6 +185,10 @@ public class FiniteStateEntropyForDecompress {
             numberOfBits[0] = 0;
         }
 
+    }
+
+    private static long peekBits(int bitsConsumed, long bitContainer, int numberOfBits) {
+        return (bitContainer << bitsConsumed) >>> 1 >>> (Long.SIZE - numberOfBits - 1);
     }
 
 }

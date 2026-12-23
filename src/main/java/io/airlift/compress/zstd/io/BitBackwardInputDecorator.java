@@ -64,11 +64,4 @@ public class BitBackwardInputDecorator {
         done = bytes > 0;
     }
 
-    /**
-     * @return numberOfBits in the low order bits of a long
-     */
-    public static long peekBits(int bitsConsumed, long bitContainer, int numberOfBits) {
-        return (bitContainer << bitsConsumed) >>> 1 >>> (63 - numberOfBits);
-    }
-
 }

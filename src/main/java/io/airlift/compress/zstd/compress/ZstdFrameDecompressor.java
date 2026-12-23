@@ -17,8 +17,8 @@ import io.airlift.compress.zstd.In;
 import io.airlift.compress.zstd.fse.decompress.FiniteStateEntropyForDecompress;
 import io.airlift.compress.zstd.fse.decompress.FseTableForDecompressReader;
 import io.airlift.compress.zstd.huffman.HuffmanDecompressor;
-import io.airlift.compress.zstd.io.BitBackwardInputDecorator;
 import io.airlift.compress.zstd.io.BackwardIn;
+import io.airlift.compress.zstd.io.BitBackwardInputDecorator;
 import io.airlift.compress.zstd.io.BoundInDecorator;
 import io.airlift.compress.zstd.io.ByteArrayRandomAccess;
 import io.airlift.compress.zstd.io.SequencesInitializer;
@@ -33,7 +33,6 @@ import org.apache.commons.io.IOUtils;
 import java.io.IOException;
 import java.util.Arrays;
 
-import static io.airlift.compress.zstd.io.BitBackwardInputDecorator.peekBits;
 import static io.airlift.compress.zstd.model.Constants.DEFAULT_MAX_OFFSET_CODE_SYMBOL;
 import static io.airlift.compress.zstd.model.Constants.LITERALS_LENGTH_BITS;
 import static io.airlift.compress.zstd.model.Constants.LITERAL_LENGTH_TABLE_LOG;
@@ -616,6 +615,10 @@ public class ZstdFrameDecompressor implements AutoCloseable {
 
             throw new RuntimeException("Invalid magic prefix: " + Long.toHexString(magic));
         }
+    }
+
+    private static long peekBits(int bitsConsumed, long bitContainer, int numberOfBits) {
+        return (bitContainer << bitsConsumed) >>> 1 >>> (Long.SIZE - numberOfBits - 1);
     }
 
 }
