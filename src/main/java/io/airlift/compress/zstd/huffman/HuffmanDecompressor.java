@@ -20,7 +20,6 @@ import io.airlift.compress.zstd.io.BackwardIn;
 import io.airlift.compress.zstd.io.BitBackwardWindow;
 import io.airlift.compress.zstd.io.BoundInDecorator;
 import io.airlift.compress.zstd.io.ByteArrayRandomAccess;
-import io.airlift.compress.zstd.io.ByteSupplier;
 import io.airlift.compress.zstd.io.RandomAccess;
 import io.airlift.compress.zstd.model.Util;
 import lombok.RequiredArgsConstructor;
@@ -136,10 +135,10 @@ public class HuffmanDecompressor {
     }
 
     public void decodeSingleStream(In in, Out out) throws IOException {
-        HuffmanBitBackwardWindowDecorator hbw = createStream(in, in.available());
+        BackwardWindowDecorator bwd = new HuffmanDecompressor.BackwardWindowDecorator(in, tableLog);
 
         while (out.available() > 0) {
-            hbw.decodeByte(out);
+            bwd.decodeByte(out);
         }
 
         verify(in.available() == 0, "Bit stream is not fully consumed");
@@ -172,23 +171,53 @@ public class HuffmanDecompressor {
     }
 
     private StreamData createStreamData(In in, int totalBytes, RandomAccess rao, int offs, int len) throws IOException {
-        return new StreamData(createStream(in, totalBytes), rao.slice(offs, len));
+        return new StreamData(
+                new HuffmanDecompressor.BackwardWindowDecorator(in, totalBytes, tableLog),
+                rao.slice(offs, len));
     }
 
-    private HuffmanBitBackwardWindowDecorator createStream(In in, int totalBytes) throws IOException {
-        if (in.available() > totalBytes)
-            in = BoundInDecorator.create(in, totalBytes);
+    private final class BackwardWindowDecorator {
 
-        BitBackwardWindow bbw = new BitBackwardWindow(new BackwardIn(in));
-        ByteSupplier symbols = i -> this.symbols[i];
-        ByteSupplier numbersOfBits = i -> this.numbersOfBits[i];
-        return new HuffmanBitBackwardWindowDecorator(bbw, tableLog, symbols, numbersOfBits);
+        private final BitBackwardWindow bbw;
+        private final int windowSize;
+
+        public BackwardWindowDecorator(In in, int windowSize) throws IOException {
+            this(in, in.available(), windowSize);
+        }
+
+        public BackwardWindowDecorator(In in, int totalBytes, int windowSize) throws IOException {
+            bbw = new BitBackwardWindow(new BackwardIn(boundWhenNeeded(in, totalBytes)));
+            this.windowSize = windowSize;
+            verify(bbw.getBitsAsInt(1) == 1, "Huffman stream highest bit should be 1");
+        }
+
+        private In boundWhenNeeded(In in, int totalBytes) {
+            return in.available() > totalBytes ? BoundInDecorator.create(in, totalBytes) : in;
+        }
+
+        public void decodeByte(Out out) {
+            if (bbw.availableBits() > 0) {
+                int value = matchWindow(bbw.peekBitsAsInt(windowSize), windowSize);
+                out.writeByte(symbols[value]);
+                bbw.getBitsAsInt(numbersOfBits[value]);
+            }
+        }
+
+        private int matchWindow(int val, int requiredLength) {
+            int actualLength = bbw.loadedAvailableBits();
+
+            while (actualLength++ < requiredLength)
+                val <<= 1;
+
+            return val;
+        }
+
     }
 
     @RequiredArgsConstructor
     private static final class StreamData {
 
-        private final HuffmanBitBackwardWindowDecorator in;
+        private final BackwardWindowDecorator in;
         private final RandomAccess out;
 
         public boolean decodeByte() {
