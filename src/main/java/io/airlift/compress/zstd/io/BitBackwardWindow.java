@@ -152,15 +152,7 @@ public class BitBackwardWindow {
 
     protected int peekBitsFast(int num) {
         num = Math.min(loadedAvailableBits(), num);
-        int b = Long.SIZE - num;
-        long a = bits;
-
-        for (int i = 0; i < bitsConsumed; i++)
-            a <<= 1;
-        for (int i = 0; i < b; i++)
-            a >>>= 1;
-
-        return (int) a;
+        return (int) ((bits << bitsConsumed) >>> (Long.SIZE - num));
     }
 
 }
