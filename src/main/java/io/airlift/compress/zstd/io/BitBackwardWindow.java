@@ -114,18 +114,16 @@ public class BitBackwardWindow {
     public int peekBitsAsInt(int num) {
         num = Math.min(num, Integer.SIZE);
         loadRequiredBits(num);
-        return peekBitsFast(num);
+
+        num = Math.min(loadedAvailableBits(), num);
+        return (int) ((bits << bitsConsumed) >>> (Long.SIZE - num));
     }
 
     public int getBitsAsInt(int num) {
-        num = Math.min(num, Integer.SIZE);
-        loadRequiredBits(num);
+        int value = peekBitsAsInt(num);
+        bitsConsumed += Math.min(loadedAvailableBits(), num);
 
-        num = Math.min(loadedAvailableBits(), num);
-        int value = peekBitsFast(num);
-        bitsConsumed += num;
-
-        int mask = 0x0;
+        long mask = 0x0;
 
         for (int i = 0; i < loadedAvailableBits(); i++)
             mask = mask << 1 | 0x1;
@@ -148,11 +146,6 @@ public class BitBackwardWindow {
             bits = (bits << 8) | in.getByte();
             bitsConsumed -= 8;
         }
-    }
-
-    protected int peekBitsFast(int num) {
-        num = Math.min(loadedAvailableBits(), num);
-        return (int) ((bits << bitsConsumed) >>> (Long.SIZE - num));
     }
 
 }

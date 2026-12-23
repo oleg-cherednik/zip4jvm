@@ -10,22 +10,31 @@ import static io.airlift.compress.zstd.model.Util.verify;
  */
 public class HuffmanBackwardWindow extends BitBackwardWindow {
 
-    private final int tableLog;
+    private final int windowSize;
     private final ByteSupplier symbols;
     private final ByteSupplier numbersOfBits;
 
-    public HuffmanBackwardWindow(BackwardIn bi, int tableLog, ByteSupplier symbols, ByteSupplier numbersOfBits) {
+    public HuffmanBackwardWindow(BackwardIn bi, int windowSize, ByteSupplier symbols, ByteSupplier numbersOfBits) {
         super(bi);
 
-        this.tableLog = tableLog;
+        this.windowSize = windowSize;
         this.symbols = symbols;
         this.numbersOfBits = numbersOfBits;
     }
 
     public void decodeSymbol(Out out) {
-        int value = (int) BitBackwardInputDecorator.peekBitsFast(bitsConsumed, bits, tableLog);
+        int value = matchWindow(peekBitsAsInt(windowSize), windowSize);
         out.writeByte(symbols.get(value));
-        bitsConsumed += numbersOfBits.get(value);
+        getBitsAsInt(numbersOfBits.get(value));
+    }
+
+    protected int matchWindow(int val, int requiredLength) {
+        int actualLength = loadedAvailableBits();
+
+        while (actualLength++ < requiredLength)
+            val <<= 1;
+
+        return val;
     }
 
     public void decodeTail(Out out) {

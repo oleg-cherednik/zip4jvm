@@ -211,11 +211,11 @@ public class HuffmanDecompressor {
      * {@link BitBackwardWindow#load()} shifts in one byte. Repeat until fewer than eight bits are consumed,
      * so the following symbols fit in the register.
      *
-     * @return {@code true} when a byte is still required and the stream has none left
+     * @return {@code true} when a byte is still required and the hbw has none left
      */
-    private static boolean loadUntilByteBoundary(HuffmanBackwardWindow stream) {
-        while (stream.getBitsConsumed() >= 8)
-            if (stream.load())
+    private static boolean loadUntilByteBoundary(HuffmanBackwardWindow hbw) {
+        while (hbw.getBitsConsumed() >= 8)
+            if (hbw.load())
                 return true;
 
         return false;
