@@ -41,7 +41,7 @@ public class BitBackwardWindow {
         int lastByte = in.getByte();
         bits = lastByte;
         // the other seven bytes of the register are not loaded yet, so they count as consumed
-        bitsConsumed = Long.SIZE - highestBit(lastByte) - 1;
+        bitsConsumed -= highestBit(lastByte) + 1;
     }
 
     /**
