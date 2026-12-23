@@ -47,7 +47,7 @@ public class BitBackwardWindow {
         return in.available() * 8 + loadedAvailableBits();
     }
 
-    protected int loadedAvailableBits() {
+    public int loadedAvailableBits() {
         return Long.SIZE - bitsConsumed;
     }
 

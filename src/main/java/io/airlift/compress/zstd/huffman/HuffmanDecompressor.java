@@ -21,7 +21,6 @@ import io.airlift.compress.zstd.io.BitBackwardWindow;
 import io.airlift.compress.zstd.io.BoundInDecorator;
 import io.airlift.compress.zstd.io.ByteArrayRandomAccess;
 import io.airlift.compress.zstd.io.ByteSupplier;
-import io.airlift.compress.zstd.io.HuffmanBackwardWindow;
 import io.airlift.compress.zstd.io.RandomAccess;
 import io.airlift.compress.zstd.model.Util;
 import lombok.RequiredArgsConstructor;
@@ -137,7 +136,7 @@ public class HuffmanDecompressor {
     }
 
     public void decodeSingleStream(In in, Out out) throws IOException {
-        HuffmanBackwardWindow hbw = createStream(in, in.available());
+        HuffmanBitBackwardWindowDecorator hbw = createStream(in, in.available());
 
         while (out.available() > 0) {
             hbw.decodeByte(out);
@@ -159,10 +158,10 @@ public class HuffmanDecompressor {
         int offsSegment3 = offsSegment2 + segmentSize;
         int offsSegment4 = offsSegment3 + segmentSize;
 
-        HuffmanBackwardWindow hbw1 = createStream(in, size1);
-        HuffmanBackwardWindow hbw2 = createStream(in, size2);
-        HuffmanBackwardWindow hbw3 = createStream(in, size3);
-        HuffmanBackwardWindow hbw4 = createStream(in, size4);
+        HuffmanBitBackwardWindowDecorator hbw1 = createStream(in, size1);
+        HuffmanBitBackwardWindowDecorator hbw2 = createStream(in, size2);
+        HuffmanBitBackwardWindowDecorator hbw3 = createStream(in, size3);
+        HuffmanBitBackwardWindowDecorator hbw4 = createStream(in, size4);
 
         RandomAccess out1 = rao.slice(0, offsSegment2);
         RandomAccess out2 = rao.slice(offsSegment2, offsSegment3);
@@ -195,14 +194,14 @@ public class HuffmanDecompressor {
         hbw4.decodeTail(out4);
     }
 
-    private HuffmanBackwardWindow createStream(In in, int totalBytes) throws IOException {
+    private HuffmanBitBackwardWindowDecorator createStream(In in, int totalBytes) throws IOException {
         if (in.available() > totalBytes)
             in = BoundInDecorator.create(in, totalBytes);
 
         BitBackwardWindow bbw = new BitBackwardWindow(new BackwardIn(in));
         ByteSupplier symbols = i -> this.symbols[i];
         ByteSupplier numbersOfBits = i -> this.numbersOfBits[i];
-        return new HuffmanBackwardWindow(bbw, tableLog, symbols, numbersOfBits);
+        return new HuffmanBitBackwardWindowDecorator(bbw, tableLog, symbols, numbersOfBits);
     }
 
 }

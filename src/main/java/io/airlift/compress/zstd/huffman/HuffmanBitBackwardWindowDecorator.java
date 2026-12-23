@@ -1,6 +1,8 @@
-package io.airlift.compress.zstd.io;
+package io.airlift.compress.zstd.huffman;
 
 import io.airlift.compress.zstd.Out;
+import io.airlift.compress.zstd.io.BitBackwardWindow;
+import io.airlift.compress.zstd.io.ByteSupplier;
 
 import static io.airlift.compress.zstd.model.Util.verify;
 
@@ -8,17 +10,17 @@ import static io.airlift.compress.zstd.model.Util.verify;
  * @author Oleg Cherednik
  * @since 08.12.2026
  */
-public class HuffmanBackwardWindow {
+class HuffmanBitBackwardWindowDecorator {
 
     private final BitBackwardWindow bbw;
     private final int windowSize;
     private final ByteSupplier symbols;
     private final ByteSupplier numbersOfBits;
 
-    public HuffmanBackwardWindow(BitBackwardWindow bbw,
-                                 int windowSize,
-                                 ByteSupplier symbols,
-                                 ByteSupplier numbersOfBits) {
+    public HuffmanBitBackwardWindowDecorator(BitBackwardWindow bbw,
+                                             int windowSize,
+                                             ByteSupplier symbols,
+                                             ByteSupplier numbersOfBits) {
         this.bbw = bbw;
         this.windowSize = windowSize;
         this.symbols = symbols;
