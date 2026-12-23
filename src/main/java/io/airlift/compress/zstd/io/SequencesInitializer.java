@@ -1,6 +1,7 @@
 package io.airlift.compress.zstd.io;
 
 import lombok.Getter;
+import lombok.Setter;
 
 import static io.airlift.compress.zstd.model.Constants.SIZE_OF_QWORD;
 import static io.airlift.compress.zstd.model.Util.highestBit;
@@ -14,8 +15,10 @@ public class SequencesInitializer {
 
     private final BackwardIn in;
     @Getter
+    @Setter
     private long bits;
     @Getter
+    @Setter
     private int bitsConsumed;
 
     public SequencesInitializer(BackwardIn in) {

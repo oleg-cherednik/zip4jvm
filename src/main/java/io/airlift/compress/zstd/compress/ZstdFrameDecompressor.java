@@ -458,17 +458,20 @@ public class ZstdFrameDecompressor implements AutoCloseable {
                 numberOfBits = currentLiteralsLengthTable.numberOfBits[literalsLengthState];
                 literalsLengthState = (int) (currentLiteralsLengthTable.newState[literalsLengthState]
                         + peekBits(bitsConsumed, bits, numberOfBits)); // <= 9 bits
-                bitsConsumed += numberOfBits;
+                sequenceInitializer.setBitsConsumed(bitsConsumed + numberOfBits);
+                bitsConsumed = sequenceInitializer.getBitsConsumed();
 
                 numberOfBits = currentMatchLengthTable.numberOfBits[matchLengthState];
                 matchLengthState = (int) (currentMatchLengthTable.newState[matchLengthState]
-                        + peekBits(bitsConsumed, bits, numberOfBits)); // <= 9 bits
-                bitsConsumed += numberOfBits;
+                        + peekBits(sequenceInitializer.getBitsConsumed(), bits, numberOfBits)); // <= 9 bits
+                sequenceInitializer.setBitsConsumed(bitsConsumed + numberOfBits);
+                bitsConsumed = sequenceInitializer.getBitsConsumed();
 
                 numberOfBits = currentOffsetCodesTable.numberOfBits[offsetCodesState];
                 offsetCodesState = (int) (currentOffsetCodesTable.newState[offsetCodesState]
-                        + peekBits(bitsConsumed, bits, numberOfBits)); // <= 8 bits
-                bitsConsumed += numberOfBits;
+                        + peekBits(sequenceInitializer.getBitsConsumed(), bits, numberOfBits)); // <= 8 bits
+                sequenceInitializer.setBitsConsumed(sequenceInitializer.getBitsConsumed() + numberOfBits);
+                bitsConsumed = sequenceInitializer.getBitsConsumed();
 
                 // Sequence Execution: (literals_length, offset, match_length)
                 // 1. copy literals_length bytes from the decoded literals to the output
