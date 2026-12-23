@@ -30,6 +30,10 @@ public class ByteArrayRandomAccess implements RandomAccess {
     protected int offs;
     protected int limit;
 
+    public ByteArrayRandomAccess(byte[] buf) {
+        this(buf, 0, buf.length);
+    }
+
     public ByteArrayRandomAccess(int limit) {
         this(new byte[limit], 0, limit);
     }

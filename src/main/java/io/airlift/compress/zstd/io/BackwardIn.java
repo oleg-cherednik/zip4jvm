@@ -87,16 +87,6 @@ public class BackwardIn {
         return val;
     }
 
-    public long readUpToQword(int size) {
-        int maxSize = Math.min(size, SIZE_OF_QWORD);
-        long res = 0;
-
-        for (int i = 0; i < maxSize; i++)
-            res = (res << 8) | getByte();
-
-        return res;
-    }
-
     // ---------- Object ----------
 
     @Override

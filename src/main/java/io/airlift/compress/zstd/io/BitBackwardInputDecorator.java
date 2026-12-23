@@ -77,7 +77,7 @@ public class BitBackwardInputDecorator {
      * @return numberOfBits in the low order bits of a long
      */
     public static long peekBitsFast(int bitsConsumed, long bitContainer, int numberOfBits) {
-        return (bitContainer << bitsConsumed) >>> (64 - numberOfBits);
+        return (bitContainer << bitsConsumed) >>> (Long.SIZE - numberOfBits);
     }
 
 }

@@ -62,7 +62,7 @@ public class BitBackwardWindow {
         int lastByte = in.getByte();
         bits = lastByte;
         // the other seven bytes of the register are not loaded yet, so they count as consumed
-        bitsConsumed = Long.SIZE - highestBit(lastByte);
+        bitsConsumed = Long.SIZE - highestBit(lastByte) - 1;
     }
 
     /**
@@ -90,6 +90,30 @@ public class BitBackwardWindow {
         bits = (bits << 8) | in.getByte();
         bitsConsumed -= 8;
         return false;
+    }
+
+    /**
+     * Peek up to {@code num} next bits, but do not move {@code bitsConsumed}.
+     *
+     * @param num amount of bit to peek ({@link Integer#SIZE} max)
+     * @return bits
+     */
+    public int peekBitsAsInt(int num) {
+        num = Math.min(num, Integer.SIZE);
+        int value = (int) peekBitsFast(num);
+        return value;
+    }
+
+    private long peekBitsFast(int num) {
+        int b = Long.SIZE - num;
+        long a = bits;
+
+        for (int i = 0; i < bitsConsumed; i++)
+            a <<= 1;
+        for (int i = 0; i < b; i++)
+            a >>>= 1;
+
+        return a;
     }
 
 }
