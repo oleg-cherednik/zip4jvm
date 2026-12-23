@@ -18,6 +18,7 @@ import io.airlift.compress.zstd.Out;
 import io.airlift.compress.zstd.huffman.HuffmanConst;
 import io.airlift.compress.zstd.io.BackwardIn;
 import io.airlift.compress.zstd.io.BitBackwardInputDecorator;
+import lombok.Getter;
 
 import static io.airlift.compress.zstd.model.Constants.SIZE_OF_QWORD;
 import static io.airlift.compress.zstd.model.Util.highestBit;
@@ -112,11 +113,9 @@ public class FiniteStateEntropyForDecompress {
             state2 = (int) (table.newState[state2] + peekBits(ls.bitsConsumed, ls.bits, numberOfBits1));
             ls.bitsConsumed += numberOfBits1;
 
-            BitBackwardInputDecorator bbid5 = new BitBackwardInputDecorator(bd, ls.bits, ls.bitsConsumed);
-            ls.bitsConsumed = bbid5.getBitsConsumed();
-            ls.bits = bbid5.getBits();
+            ls.load();
 
-            if (bbid5.isOverflow()) {
+            if (ls.isOverflow()) {
                 weights.writeByte(table.symbol[state1]);
                 break;
             }
@@ -205,6 +204,7 @@ public class FiniteStateEntropyForDecompress {
             this.bitsConsumed = bitsConsumed;
         }
 
+        @Getter
         private boolean overflow;
         private boolean done;
 
