@@ -154,14 +154,14 @@ public class HuffmanDecompressor {
         int size4 = in.available() - size1 - size2 - size3;
 
         int segmentSize = (rao.available() + 3) / 4;
-        StreamData s1 = createStreamData1(in, rao, size1, segmentSize);
+        StreamData s1 = createStreamData(in, size1, rao, 0, segmentSize);
 
         int offsSegment3 = 2 * segmentSize;
-        StreamData s2 = createStreamData2(in, rao, size2, segmentSize, offsSegment3);
+        StreamData s2 = createStreamData(in, size2, rao, segmentSize, offsSegment3);
 
         int offsSegment4 = offsSegment3 + segmentSize;
-        StreamData s3 = createStreamData3(in, rao, size3, offsSegment3, offsSegment4);
-        StreamData s4 = createStreamData4(in, rao, size4, offsSegment4);
+        StreamData s3 = createStreamData(in, size3, rao, offsSegment3, offsSegment4);
+        StreamData s4 = createStreamData(in, size4, rao, offsSegment4, rao.available());
 
         while (s1.out.available() > 0 || s2.out.available() > 0 ||
                 s3.out.available() > 0 || s4.out.available() > 0) {
@@ -172,31 +172,8 @@ public class HuffmanDecompressor {
         }
     }
 
-    private StreamData createStreamData1(In in, RandomAccess rao, int size1, int segmentSize)
-            throws IOException {
-        HuffmanBitBackwardWindowDecorator hbw1 = createStream(in, size1);
-        RandomAccess out1 = rao.slice(0, segmentSize);
-        return new StreamData(hbw1, out1);
-    }
-
-    private StreamData createStreamData2(In in, RandomAccess rao, int size2, int segmentSize, int offsSegment3)
-            throws IOException {
-        HuffmanBitBackwardWindowDecorator hbw2 = createStream(in, size2);
-        RandomAccess out2 = rao.slice(segmentSize, offsSegment3);
-        return new StreamData(hbw2, out2);
-    }
-
-    private StreamData createStreamData3(In in, RandomAccess rao, int size3, int offsSegment3, int offsSegment4)
-            throws IOException {
-        HuffmanBitBackwardWindowDecorator hbw3 = createStream(in, size3);
-        RandomAccess out3 = rao.slice(offsSegment3, offsSegment4);
-        return new StreamData(hbw3, out3);
-    }
-
-    private StreamData createStreamData4(In in, RandomAccess rao, int size4, int offsSegment4) throws IOException {
-        HuffmanBitBackwardWindowDecorator hbw4 = createStream(in, size4);
-        RandomAccess out4 = rao.slice(offsSegment4, rao.available());
-        return new StreamData(hbw4, out4);
+    private StreamData createStreamData(In in, int totalBytes, RandomAccess rao, int offs, int len) throws IOException {
+        return new StreamData(createStream(in, totalBytes), rao.slice(offs, len));
     }
 
     private HuffmanBitBackwardWindowDecorator createStream(In in, int totalBytes) throws IOException {
