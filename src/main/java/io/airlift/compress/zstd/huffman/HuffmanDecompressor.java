@@ -167,10 +167,10 @@ public class HuffmanDecompressor {
         int offsSegment3 = offsSegment2 + segmentSize;
         int offsSegment4 = offsSegment3 + segmentSize;
 
-        HuffmanBackwardWindow bbs1 = createStream(in, size1);
-        HuffmanBackwardWindow bbs2 = createStream(in, size2);
-        HuffmanBackwardWindow bbs3 = createStream(in, size3);
-        HuffmanBackwardWindow bbs4 = createStream(in, size4);
+        HuffmanBackwardWindow hbw1 = createStream(in, size1);
+        HuffmanBackwardWindow hbw2 = createStream(in, size2);
+        HuffmanBackwardWindow hbw3 = createStream(in, size3);
+        HuffmanBackwardWindow hbw4 = createStream(in, size4);
 
         RandomAccess out1 = rao.slice(0, offsSegment2);
         RandomAccess out2 = rao.slice(offsSegment2, offsSegment3);
@@ -178,32 +178,29 @@ public class HuffmanDecompressor {
         RandomAccess out4 = rao.slice(offsSegment4, rao.available());
 
         while (rao.available() >= 8) {
-            if (loadUntilByteBoundary(bbs1))
+            if (loadUntilByteBoundary(hbw1))
                 break;
-            if (loadUntilByteBoundary(bbs2))
+            if (loadUntilByteBoundary(hbw2))
                 break;
-            if (loadUntilByteBoundary(bbs3))
+            if (loadUntilByteBoundary(hbw3))
                 break;
-            if (loadUntilByteBoundary(bbs4))
+            if (loadUntilByteBoundary(hbw4))
                 break;
 
-            // 4 * 4 per loop; each symbol is at most 12 bits, and the reloads above leave 57 bits free
-            for (int i = 0; i < 4; i++) {
-                bbs1.decodeByte(out1);
-                bbs2.decodeByte(out2);
-                bbs3.decodeByte(out3);
-                bbs4.decodeByte(out4);
-            }
+            hbw1.decodeByte(out1);
+            hbw2.decodeByte(out2);
+            hbw3.decodeByte(out3);
+            hbw4.decodeByte(out4);
         }
 
         verify(out1.getOffs() <= offsSegment2, "Input is corrupted");
         verify(out2.getOffs() <= offsSegment3, "Input is corrupted");
         verify(out3.getOffs() <= offsSegment4, "Input is corrupted");
 
-        bbs1.decodeTail(out1);
-        bbs2.decodeTail(out2);
-        bbs3.decodeTail(out3);
-        bbs4.decodeTail(out4);
+        hbw1.decodeTail(out1);
+        hbw2.decodeTail(out2);
+        hbw3.decodeTail(out3);
+        hbw4.decodeTail(out4);
     }
 
     /**
