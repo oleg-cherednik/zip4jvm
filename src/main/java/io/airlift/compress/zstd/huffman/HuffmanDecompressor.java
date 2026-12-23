@@ -140,7 +140,6 @@ public class HuffmanDecompressor {
         ByteSupplier symbols = i -> this.symbols[i];
         ByteSupplier numbersOfBits = i -> this.numbersOfBits[i];
         HuffmanBackwardWindow hbw = new HuffmanBackwardWindow(bd, tableLog, symbols, numbersOfBits);
-        verify(hbw.getBitsAsInt(1) == 1, "Huffman stream highest bit should be 1");
 
         while (out.available() >= 4) {
             if (loadUntilByteBoundary(hbw))
@@ -225,9 +224,7 @@ public class HuffmanDecompressor {
         BackwardIn bd = new BackwardIn(BoundInDecorator.create(in, totalBytes));
         ByteSupplier symbols = i -> this.symbols[i];
         ByteSupplier numbersOfBits = i -> this.numbersOfBits[i];
-        HuffmanBackwardWindow hbw = new HuffmanBackwardWindow(bd, tableLog, symbols, numbersOfBits);
-        verify(hbw.getBitsAsInt(1) == 1, "Huffman stream highest bit should be 1");
-        return hbw;
+        return new HuffmanBackwardWindow(bd, tableLog, symbols, numbersOfBits);
     }
 
 }

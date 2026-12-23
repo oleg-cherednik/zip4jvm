@@ -20,6 +20,7 @@ public class HuffmanBackwardWindow extends BitBackwardWindow {
         this.windowSize = windowSize;
         this.symbols = symbols;
         this.numbersOfBits = numbersOfBits;
+        verify(getBitsAsInt(1) == 1, "Huffman stream highest bit should be 1");
     }
 
     public void decodeByte(Out out) {
