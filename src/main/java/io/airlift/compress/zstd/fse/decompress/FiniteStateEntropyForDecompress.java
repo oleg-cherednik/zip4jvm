@@ -110,8 +110,7 @@ public class FiniteStateEntropyForDecompress {
 
             weights.writeByte(table.symbol[state2]);
             int numberOfBits1 = table.numberOfBits[state2];
-            state2 = (int) (table.newState[state2] + peekBits(ls.bitsConsumed, ls.bits, numberOfBits1));
-            ls.bitsConsumed += numberOfBits1;
+            state2 = (int) (table.newState[state2] + ls.peekBits(numberOfBits1));
 
             ls.load();
 
@@ -202,6 +201,12 @@ public class FiniteStateEntropyForDecompress {
             this.in = in;
             this.bits = bits;
             this.bitsConsumed = bitsConsumed;
+        }
+
+        public long peekBits(int numberOfBits) {
+            long value = (bits << bitsConsumed) >>> 1 >>> (Long.SIZE - numberOfBits - 1);
+            bitsConsumed += numberOfBits;
+            return value;
         }
 
         @Getter
