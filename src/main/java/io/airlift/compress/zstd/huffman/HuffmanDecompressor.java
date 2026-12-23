@@ -146,10 +146,10 @@ public class HuffmanDecompressor {
             if (loadUntilByteBoundary(hbw))
                 break;
 
-            hbw.decodeSymbol(out);
-            hbw.decodeSymbol(out);
-            hbw.decodeSymbol(out);
-            hbw.decodeSymbol(out);
+            hbw.decodeByte(out);
+            hbw.decodeByte(out);
+            hbw.decodeByte(out);
+            hbw.decodeByte(out);
         }
 
         hbw.decodeTail(out);
@@ -190,10 +190,10 @@ public class HuffmanDecompressor {
 
             // 4 * 4 per loop; each symbol is at most 12 bits, and the reloads above leave 57 bits free
             for (int i = 0; i < 4; i++) {
-                bbs1.decodeSymbol(out1);
-                bbs2.decodeSymbol(out2);
-                bbs3.decodeSymbol(out3);
-                bbs4.decodeSymbol(out4);
+                bbs1.decodeByte(out1);
+                bbs2.decodeByte(out2);
+                bbs3.decodeByte(out3);
+                bbs4.decodeByte(out4);
             }
         }
 

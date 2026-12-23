@@ -22,7 +22,7 @@ public class HuffmanBackwardWindow extends BitBackwardWindow {
         this.numbersOfBits = numbersOfBits;
     }
 
-    public void decodeSymbol(Out out) {
+    public void decodeByte(Out out) {
         int value = matchWindow(peekBitsAsInt(windowSize), windowSize);
         out.writeByte(symbols.get(value));
         getBitsAsInt(numbersOfBits.get(value));
@@ -38,23 +38,11 @@ public class HuffmanBackwardWindow extends BitBackwardWindow {
     }
 
     public void decodeTail(Out out) {
-        while (out.available() > 0) {
-            BitBackwardInputDecorator bbid = new BitBackwardInputDecorator(in, bits, bitsConsumed);
-            bitsConsumed = bbid.getBitsConsumed();
-            bits = bbid.getBits();
-
-            if (bbid.isDone())
-                break;
-
-            decodeSymbol(out);
-        }
-
-        // not more data in bit stream, so no need to reload
         while (out.available() > 0)
-            decodeSymbol(out);
+            decodeByte(out);
 
         // all bytes are loaded (offs is right before the stream start) and all bits are consumed
-        verify(in.getOffs() < 0 && bitsConsumed == Long.SIZE, "Bit stream is not fully consumed");
+        verify(in.available() == 0 && availableBits() == 0, "Bit stream is not fully consumed");
     }
 
 }
