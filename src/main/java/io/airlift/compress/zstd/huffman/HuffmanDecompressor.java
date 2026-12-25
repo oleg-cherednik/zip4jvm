@@ -131,7 +131,8 @@ public class HuffmanDecompressor {
         long lo = in.getPos();
         FiniteStateEntropyForDecompress fse = new FiniteStateEntropyForDecompress().readFseTable(in, totalBytes);
         totalBytes -= (int) (in.getPos() - lo);
-        fse.decompress(new BackwardIn(BoundInDecorator.create(in, totalBytes)), out);
+
+        fse.decompress(BoundInDecorator.create(in, totalBytes), out);
     }
 
     public void decodeSingleStream(In in, Out out) throws IOException {

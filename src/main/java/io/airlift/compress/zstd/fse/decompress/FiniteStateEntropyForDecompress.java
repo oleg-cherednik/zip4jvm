@@ -19,6 +19,8 @@ import io.airlift.compress.zstd.huffman.HuffmanConst;
 import io.airlift.compress.zstd.io.BackwardIn;
 import lombok.Getter;
 
+import java.io.IOException;
+
 import static io.airlift.compress.zstd.model.Constants.SIZE_OF_QWORD;
 import static io.airlift.compress.zstd.model.Util.highestBit;
 import static io.airlift.compress.zstd.model.Util.verify;
@@ -34,14 +36,11 @@ public class FiniteStateEntropyForDecompress {
         return this;
     }
 
-    public void decompress(BackwardIn in, Out out) {
-        verify(in.getTotalBytes() >= 1, "Bitstream is empty");
+    public void decompress(In in, Out out) throws IOException {
+        BackwardIn bi = new BackwardIn(in);
+        verify(bi.getTotalBytes() >= 1, "Bitstream is empty");
 
-        LocalStream ls = new LocalStream(
-                in,
-                readHead(in, Math.min(in.getTotalBytes(), SIZE_OF_QWORD)),
-                getBitsConsumed(in)
-        );
+        LocalStream ls = new LocalStream(bi);
 
         int state1 = (int) ls.getBitsAsLong(table.logSize);
         int state2 = (int) ls.getBitsAsLong(table.logSize);
@@ -96,36 +95,6 @@ public class FiniteStateEntropyForDecompress {
         }
     }
 
-    /**
-     * Returns how many high bits of a 64-bit container hold no payload. A later read skips that many bits and
-     * starts at the first useful bit. The cursor does not move.
-     * <p>
-     * The container is this range in little-endian order, zero-padded on the high side to eight bytes. Padding
-     * bytes of a range shorter than eight bytes count as consumed. In the last byte, the end mark (its highest
-     * 1-bit) and every 0-bit above it count as consumed too. A last byte of 0 has no end mark.
-     *
-     * @throws RuntimeException when the last byte is {@code 0}
-     */
-    private static int getBitsConsumed(BackwardIn in) {
-        // the whole bitstream, zero-padded up to SIZE_OF_LONG so that the tail of a short stream
-        // can be read with a plain getLong() instead of a byte-by-byte special case
-        int lastByte = in.peekLastByte();
-        verify(lastByte != 0, "Bitstream end mark not present");
-
-        // padding bits of a stream shorter than SIZE_OF_LONG are consumed up front
-        int padding = Math.max(0, SIZE_OF_QWORD - in.getTotalBytes());
-        return SIZE_OF_QWORD - highestBit(lastByte) + padding * 8;
-    }
-
-    private static long readHead(BackwardIn bd, int size) {
-        long bits = 0;
-
-        for (int i = 0; i < size; i++)
-            bits = (bits << 8) | bd.getByte();
-
-        return bits;
-    }
-
     public static final class Table {
 
         public int logSize;
@@ -167,10 +136,34 @@ public class FiniteStateEntropyForDecompress {
         private long bits;
         private int bitsConsumed;
 
-        public LocalStream(BackwardIn in, long bits, int bitsConsumed) {
+        public LocalStream(BackwardIn in) throws IOException {
             this.in = in;
-            this.bits = bits;
-            this.bitsConsumed = bitsConsumed;
+            init();
+        }
+
+        private void init() {
+            bits = readHead(in, Math.min(in.getTotalBytes(), SIZE_OF_QWORD));
+            bitsConsumed = getBitsConsumed(in);
+        }
+
+        private static long readHead(BackwardIn bd, int size) {
+            long bits = 0;
+
+            for (int i = 0; i < size; i++)
+                bits = (bits << 8) | bd.getByte();
+
+            return bits;
+        }
+
+        private static int getBitsConsumed(BackwardIn in) {
+            // the whole bitstream, zero-padded up to SIZE_OF_LONG so that the tail of a short stream
+            // can be read with a plain getLong() instead of a byte-by-byte special case
+            int lastByte = in.peekLastByte();
+            verify(lastByte != 0, "Bitstream end mark not present");
+
+            // padding bits of a stream shorter than SIZE_OF_LONG are consumed up front
+            int padding = Math.max(0, SIZE_OF_QWORD - in.getTotalBytes());
+            return SIZE_OF_QWORD - highestBit(lastByte) + padding * 8;
         }
 
         public long getBitsAsLong(int num) {
