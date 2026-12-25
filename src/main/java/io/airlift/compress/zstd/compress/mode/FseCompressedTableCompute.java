@@ -7,7 +7,9 @@ import lombok.RequiredArgsConstructor;
 
 import static io.airlift.compress.zstd.model.Constants.DEFAULT_MAX_OFFSET_CODE_SYMBOL;
 import static io.airlift.compress.zstd.model.Constants.LITERAL_LENGTH_TABLE_LOG;
+import static io.airlift.compress.zstd.model.Constants.MATCH_LENGTH_TABLE_LOG;
 import static io.airlift.compress.zstd.model.Constants.MAX_LITERALS_LENGTH_SYMBOL;
+import static io.airlift.compress.zstd.model.Constants.MAX_MATCH_LENGTH_SYMBOL;
 import static io.airlift.compress.zstd.model.Constants.OFFSET_TABLE_LOG;
 
 /**
@@ -33,12 +35,11 @@ public class FseCompressedTableCompute implements TableCompute {
         curTs.offsetCodes = ts.offsetCodes;
     }
 
-//    public void computeMatchLengthTable(In in, TableSet ts, TableSet curTs) {
-//        int b = in.readByte();
-//        verify(b <= matchLengthMax, "Value exceeds expected maximum value");
-//
-//        ts.matchLength.init(b);
-//        curTs.matchLength = ts.matchLength;
-//    }
+    @Override
+    public void computeMatchLengthTable(In in, TableSet ts, TableSet curTs) {
+        new FseTableForDecompressReader(MATCH_LENGTH_TABLE_LOG, ts.matchLength, MATCH_LENGTH_TABLE_LOG)
+                .readFseTable(in, (int) (inputLimit - in.getPos()), MAX_MATCH_LENGTH_SYMBOL);
+        curTs.matchLength = ts.matchLength;
+    }
 
 }

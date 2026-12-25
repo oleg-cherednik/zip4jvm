@@ -14,6 +14,7 @@ public class PredefinedTableCompute implements TableCompute {
 
     private final Table literalsLength;
     private final Table offsetCodes;
+    private final Table matchLength;
 
     @Override
     public void computeLiteralsTable(In in, TableSet ts, TableSet curTs) {
@@ -25,12 +26,9 @@ public class PredefinedTableCompute implements TableCompute {
         curTs.offsetCodes = offsetCodes;
     }
 
-//    public void computeMatchLengthTable(In in, TableSet ts, TableSet curTs) {
-//        int b = in.readByte();
-//        verify(b <= matchLengthMax, "Value exceeds expected maximum value");
-//
-//        ts.matchLength.init(b);
-//        curTs.matchLength = ts.matchLength;
-//    }
+    @Override
+    public void computeMatchLengthTable(In in, TableSet ts, TableSet curTs) {
+        curTs.matchLength = matchLength;
+    }
 
 }

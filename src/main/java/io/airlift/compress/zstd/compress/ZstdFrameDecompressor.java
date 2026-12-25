@@ -19,7 +19,6 @@ import io.airlift.compress.zstd.compress.mode.PredefinedTableCompute;
 import io.airlift.compress.zstd.compress.mode.RepeatTableCompute;
 import io.airlift.compress.zstd.compress.mode.RleTableCompute;
 import io.airlift.compress.zstd.compress.mode.TableCompute;
-import io.airlift.compress.zstd.fse.decompress.FseTableForDecompressReader;
 import io.airlift.compress.zstd.huffman.HuffmanDecompressor;
 import io.airlift.compress.zstd.huffman.Table;
 import io.airlift.compress.zstd.io.BackwardIn;
@@ -43,7 +42,6 @@ import static io.airlift.compress.zstd.model.Constants.MAGIC_NUMBER;
 import static io.airlift.compress.zstd.model.Constants.MATCH_LENGTH_BITS;
 import static io.airlift.compress.zstd.model.Constants.MATCH_LENGTH_TABLE_LOG;
 import static io.airlift.compress.zstd.model.Constants.MAX_BLOCK_SIZE;
-import static io.airlift.compress.zstd.model.Constants.MAX_MATCH_LENGTH_SYMBOL;
 import static io.airlift.compress.zstd.model.Constants.OFFSET_TABLE_LOG;
 import static io.airlift.compress.zstd.model.Constants.SIZE_OF_QWORD;
 import static io.airlift.compress.zstd.model.Util.verify;
@@ -311,9 +309,8 @@ public class ZstdFrameDecompressor implements AutoCloseable {
                     .computeLiteralsTable(in, ts, curTs);
             getTableCompute(sequenceHeader.getOffsetCompressionMode(), inputLimit)
                     .computeOffsetsTable(in, ts, curTs);
-//            computeLiteralsTable(inputLimit, sequenceHeader.getLiteralsLengthCompressionMode());
-//            computeOffsetsTable(inputLimit, sequenceHeader.getOffsetCompressionMode());
-            computeMatchLengthTable(inputLimit, sequenceHeader.getMatchLengthCompressionMode());
+            getTableCompute(sequenceHeader.getMatchLengthCompressionMode(), inputLimit)
+                    .computeMatchLengthTable(in, ts, curTs);
 
             // bitStream: it is read backward, i.e. from the last byte of the block towards the tables. The last byte
             // contains the padding: up to 7 zero bits followed by a single 1 bit that must be skipped.
@@ -489,30 +486,13 @@ public class ZstdFrameDecompressor implements AutoCloseable {
         slideWindow.setPos(curOutOffs + lastLiteralsLength);
     }
 
-    private void computeMatchLengthTable(long inputLimit, SequenceHeader.CompressionMode matchLengthCompressionMode) {
-        if (matchLengthCompressionMode == SequenceHeader.CompressionMode.RLE) {
-            int value = in.readByte();
-            verify(value <= MAX_MATCH_LENGTH_SYMBOL, "Value exceeds expected maximum value");
-
-            ts.matchLength.init(value);
-            curTs.matchLength = ts.matchLength;
-        } else if (matchLengthCompressionMode == SequenceHeader.CompressionMode.PREDEFINED)
-            curTs.matchLength = DEFAULT_MATCH_LENGTH_TABLE;
-        else if (matchLengthCompressionMode == SequenceHeader.CompressionMode.REPEAT)
-            verify(curTs.matchLength != null, "Expected match length table to be present");
-        else if (matchLengthCompressionMode == SequenceHeader.CompressionMode.FSE_COMPRESSED) {
-            new FseTableForDecompressReader(MATCH_LENGTH_TABLE_LOG, ts.matchLength, MATCH_LENGTH_TABLE_LOG)
-                    .readFseTable(in, (int) (inputLimit - in.getPos()), MAX_MATCH_LENGTH_SYMBOL);
-            curTs.matchLength = ts.matchLength;
-        } else
-            throw new RuntimeException("Invalid match length encoding type");
-    }
-
     private static TableCompute getTableCompute(SequenceHeader.CompressionMode compressionMode, long inputLimit) {
         if (compressionMode == SequenceHeader.CompressionMode.RLE)
             return new RleTableCompute();
         if (compressionMode == SequenceHeader.CompressionMode.PREDEFINED)
-            return new PredefinedTableCompute(DEFAULT_LITERALS_LENGTH_TABLE, DEFAULT_OFFSET_CODES_TABLE);
+            return new PredefinedTableCompute(DEFAULT_LITERALS_LENGTH_TABLE,
+                                              DEFAULT_OFFSET_CODES_TABLE,
+                                              DEFAULT_MATCH_LENGTH_TABLE);
         if (compressionMode == SequenceHeader.CompressionMode.REPEAT)
             return new RepeatTableCompute();
         if (compressionMode == SequenceHeader.CompressionMode.FSE_COMPRESSED)

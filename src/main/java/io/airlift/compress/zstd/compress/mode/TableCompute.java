@@ -13,4 +13,6 @@ public interface TableCompute {
 
     void computeOffsetsTable(In in, TableSet ts, TableSet curTs);
 
+    void computeMatchLengthTable(In in, TableSet ts, TableSet curTs);
+
 }

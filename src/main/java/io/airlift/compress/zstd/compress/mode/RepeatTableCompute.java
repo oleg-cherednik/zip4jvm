@@ -23,12 +23,9 @@ public class RepeatTableCompute implements TableCompute {
         verify(curTs.offsetCodes != null, "Expected match length table to be present");
     }
 
-//    public void computeMatchLengthTable(In in, TableSet ts, TableSet curTs) {
-//        int b = in.readByte();
-//        verify(b <= matchLengthMax, "Value exceeds expected maximum value");
-//
-//        ts.matchLength.init(b);
-//        curTs.matchLength = ts.matchLength;
-//    }
+    @Override
+    public void computeMatchLengthTable(In in, TableSet ts, TableSet curTs) {
+        verify(curTs.matchLength != null, "Expected match length table to be present");
+    }
 
 }

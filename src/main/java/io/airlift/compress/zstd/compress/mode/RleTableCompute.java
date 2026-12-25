@@ -6,6 +6,7 @@ import lombok.RequiredArgsConstructor;
 
 import static io.airlift.compress.zstd.model.Constants.DEFAULT_MAX_OFFSET_CODE_SYMBOL;
 import static io.airlift.compress.zstd.model.Constants.MAX_LITERALS_LENGTH_SYMBOL;
+import static io.airlift.compress.zstd.model.Constants.MAX_MATCH_LENGTH_SYMBOL;
 import static io.airlift.compress.zstd.model.Util.verify;
 
 /**
@@ -32,12 +33,13 @@ public class RleTableCompute implements TableCompute {
         curTs.offsetCodes = ts.offsetCodes;
     }
 
-//    public void computeMatchLengthTable(In in, TableSet ts, TableSet curTs) {
-//        int b = in.readByte();
-//        verify(b <= matchLengthMax, "Value exceeds expected maximum value");
-//
-//        ts.matchLength.init(b);
-//        curTs.matchLength = ts.matchLength;
-//    }
+    @Override
+    public void computeMatchLengthTable(In in, TableSet ts, TableSet curTs) {
+        int value = in.readByte();
+        verify(value <= MAX_MATCH_LENGTH_SYMBOL, "Value exceeds expected maximum value");
+
+        ts.matchLength.init(value);
+        curTs.matchLength = ts.matchLength;
+    }
 
 }
