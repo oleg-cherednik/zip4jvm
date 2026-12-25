@@ -37,10 +37,7 @@ public class FiniteStateEntropyForDecompress {
     }
 
     public void decompress(In in, Out out) throws IOException {
-        BackwardIn bi = new BackwardIn(in);
-        verify(bi.getTotalBytes() >= 1, "Bitstream is empty");
-
-        LocalStream ls = new LocalStream(bi);
+        LocalStream ls = new LocalStream(in);
 
         int state1 = (int) ls.getBitsAsLong(table.logSize);
         int state2 = (int) ls.getBitsAsLong(table.logSize);
@@ -137,8 +134,9 @@ public class FiniteStateEntropyForDecompress {
         private long bits;
         private int bitsConsumed;
 
-        public LocalStream(BackwardIn in) throws IOException {
-            this.in = in;
+        public LocalStream(In in) throws IOException {
+            this.in = new BackwardIn(in);
+            verify(this.in.getTotalBytes() >= 1, "Bitstream is empty");
             init();
         }
 
@@ -158,12 +156,9 @@ public class FiniteStateEntropyForDecompress {
         }
 
         private int getBitsConsumed() {
-            // the whole bitstream, zero-padded up to SIZE_OF_LONG so that the tail of a short stream
-            // can be read with a plain getLong() instead of a byte-by-byte special case
             int lastByte = in.peekLastByte();
             verify(lastByte != 0, "Bitstream end mark not present");
 
-            // padding bits of a stream shorter than SIZE_OF_LONG are consumed up front
             int padding = Math.max(0, SIZE_OF_QWORD - in.getTotalBytes());
             return SIZE_OF_QWORD - highestBit(lastByte) + padding * 8;
         }
