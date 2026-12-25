@@ -114,14 +114,8 @@ public class ZstdFrameDecompressor implements AutoCloseable {
     private int literalsLimit;
 
     private final int[] prevOffs = new int[3];
-
-    private final Table literalsLengthTable = new Table(LITERAL_LENGTH_TABLE_LOG);
-    private final Table offsetCodesTable = new Table(OFFSET_TABLE_LOG);
-    private final Table matchLengthTable = new Table(MATCH_LENGTH_TABLE_LOG);
-
-    private Table currentLiteralsLengthTable;
-    private Table currentOffsetCodesTable;
-    private Table currentMatchLengthTable;
+    private final TableSet ts = TableSet.createEmpty();
+    private final TableSet curTs = TableSet.createNull();
 
     private final In in;
     private final HuffmanDecompressor huffmanDecompressor = new HuffmanDecompressor();
@@ -218,9 +212,7 @@ public class ZstdFrameDecompressor implements AutoCloseable {
         prevOffs[1] = 4;
         prevOffs[2] = 8;
 
-        currentLiteralsLengthTable = null;
-        currentOffsetCodesTable = null;
-        currentMatchLengthTable = null;
+        curTs.reset();
 
         // frames are independent: a treeless literals block cannot reuse a Huffman table of the previous frame
         huffmanDecompressor.reset();
@@ -324,9 +316,9 @@ public class ZstdFrameDecompressor implements AutoCloseable {
             // initial FSE states, each uses Accuracy_Log bits of its table, in order:
             // Literals_Length_State, Offset_State, Match_Length_State
             // https://www.rfc-editor.org/rfc/rfc8878.html#section-3.1.1.3.2.1.2
-            int literalsLengthState = (int) sequenceReader.peekBits(currentLiteralsLengthTable.logSize);
-            int offsetCodesState = (int) sequenceReader.peekBits(currentOffsetCodesTable.logSize);
-            int matchLengthState = (int) sequenceReader.peekBits(currentMatchLengthTable.logSize);
+            int literalsLengthState = (int) sequenceReader.peekBits(curTs.literalsLengthTable.logSize);
+            int offsetCodesState = (int) sequenceReader.peekBits(curTs.offsetCodesTable.logSize);
+            int matchLengthState = (int) sequenceReader.peekBits(curTs.matchLengthTable.logSize);
             int sequenceCount = sequenceHeader.getSequenceCount();
 
             // sequences are decoded in order from first to last, Number_of_Sequences times
@@ -346,9 +338,9 @@ public class ZstdFrameDecompressor implements AutoCloseable {
 
                 // current FSE states give the codes (symbols) of the sequence
                 // https://www.rfc-editor.org/rfc/rfc8878.html#section-3.1.1.3.2.1.1
-                int literalsLengthCode = currentLiteralsLengthTable.symbol[literalsLengthState];
-                int matchLengthCode = currentMatchLengthTable.symbol[matchLengthState];
-                int offsetCode = currentOffsetCodesTable.symbol[offsetCodesState];
+                int literalsLengthCode = curTs.literalsLengthTable.symbol[literalsLengthState];
+                int matchLengthCode = curTs.matchLengthTable.symbol[matchLengthState];
+                int offsetCode = curTs.offsetCodesTable.symbol[offsetCodesState];
 
                 // Number_of_Bits for the code (Table 16, Table 17)
                 int literalsLengthBits = LITERALS_LENGTH_BITS[literalsLengthCode];
@@ -441,16 +433,16 @@ public class ZstdFrameDecompressor implements AutoCloseable {
                 int numberOfBits;
 
 
-                numberOfBits = currentLiteralsLengthTable.numberOfBits[literalsLengthState];
-                literalsLengthState = (int) (currentLiteralsLengthTable.newState[literalsLengthState]
+                numberOfBits = curTs.literalsLengthTable.numberOfBits[literalsLengthState];
+                literalsLengthState = (int) (curTs.literalsLengthTable.newState[literalsLengthState]
                         + sequenceReader.peekBits(numberOfBits)); // <= 9 bits
 
-                numberOfBits = currentMatchLengthTable.numberOfBits[matchLengthState];
-                matchLengthState = (int) (currentMatchLengthTable.newState[matchLengthState]
+                numberOfBits = curTs.matchLengthTable.numberOfBits[matchLengthState];
+                matchLengthState = (int) (curTs.matchLengthTable.newState[matchLengthState]
                         + sequenceReader.peekBits(numberOfBits)); // <= 9 bits
 
-                numberOfBits = currentOffsetCodesTable.numberOfBits[offsetCodesState];
-                offsetCodesState = (int) (currentOffsetCodesTable.newState[offsetCodesState]
+                numberOfBits = curTs.offsetCodesTable.numberOfBits[offsetCodesState];
+                offsetCodesState = (int) (curTs.offsetCodesTable.newState[offsetCodesState]
                         + sequenceReader.peekBits(numberOfBits)); // <= 8 bits
 
                 // Sequence Execution: (literals_length, offset, match_length)
@@ -493,16 +485,16 @@ public class ZstdFrameDecompressor implements AutoCloseable {
             int value = in.readByte();
             verify(value <= MAX_MATCH_LENGTH_SYMBOL, "Value exceeds expected maximum value");
 
-            matchLengthTable.init(value);
-            currentMatchLengthTable = matchLengthTable;
+            ts.matchLengthTable.init(value);
+            curTs.matchLengthTable = ts.matchLengthTable;
         } else if (matchLengthCompressionMode == SequenceHeader.CompressionMode.PREDEFINED)
-            currentMatchLengthTable = DEFAULT_MATCH_LENGTH_TABLE;
+            curTs.matchLengthTable = DEFAULT_MATCH_LENGTH_TABLE;
         else if (matchLengthCompressionMode == SequenceHeader.CompressionMode.REPEAT)
-            verify(currentMatchLengthTable != null, "Expected match length table to be present");
+            verify(curTs.matchLengthTable != null, "Expected match length table to be present");
         else if (matchLengthCompressionMode == SequenceHeader.CompressionMode.FSE_COMPRESSED) {
-            new FseTableForDecompressReader(MATCH_LENGTH_TABLE_LOG, matchLengthTable, MATCH_LENGTH_TABLE_LOG)
+            new FseTableForDecompressReader(MATCH_LENGTH_TABLE_LOG, ts.matchLengthTable, MATCH_LENGTH_TABLE_LOG)
                     .readFseTable(in, (int) (inputLimit - in.getPos()), MAX_MATCH_LENGTH_SYMBOL);
-            currentMatchLengthTable = matchLengthTable;
+            curTs.matchLengthTable = ts.matchLengthTable;
         } else
             throw new RuntimeException("Invalid match length encoding type");
     }
@@ -511,33 +503,32 @@ public class ZstdFrameDecompressor implements AutoCloseable {
         if (offsetCompressionMode == SequenceHeader.CompressionMode.RLE) {
             int value = in.readByte();
             verify(value <= DEFAULT_MAX_OFFSET_CODE_SYMBOL, "Value exceeds expected maximum value");
-            offsetCodesTable.init(value);
-            currentOffsetCodesTable = offsetCodesTable;
+            ts.offsetCodesTable.init(value);
+            curTs.offsetCodesTable = ts.offsetCodesTable;
         } else if (offsetCompressionMode == SequenceHeader.CompressionMode.PREDEFINED)
-            currentOffsetCodesTable = DEFAULT_OFFSET_CODES_TABLE;
+            curTs.offsetCodesTable = DEFAULT_OFFSET_CODES_TABLE;
         else if (offsetCompressionMode == SequenceHeader.CompressionMode.REPEAT)
-            verify(currentOffsetCodesTable != null, "Expected match length table to be present");
+            verify(curTs.offsetCodesTable != null, "Expected match length table to be present");
         else if (offsetCompressionMode == SequenceHeader.CompressionMode.FSE_COMPRESSED) {
-            new FseTableForDecompressReader(OFFSET_TABLE_LOG, offsetCodesTable, OFFSET_TABLE_LOG)
+            new FseTableForDecompressReader(OFFSET_TABLE_LOG, ts.offsetCodesTable, OFFSET_TABLE_LOG)
                     .readFseTable(in, (int) (inputLimit - in.getPos()), DEFAULT_MAX_OFFSET_CODE_SYMBOL);
-            currentOffsetCodesTable = offsetCodesTable;
+            curTs.offsetCodesTable = ts.offsetCodesTable;
         } else
             throw new RuntimeException("Invalid offset code encoding type");
     }
 
     private void computeLiteralsTable(long inputLimit, SequenceHeader.CompressionMode literalsLengthCompressionMode) {
         if (literalsLengthCompressionMode == SequenceHeader.CompressionMode.RLE) {
-            byte value = (byte) in.readByte();
-            literalsLengthTable.init(value);
-            currentLiteralsLengthTable = literalsLengthTable;
+            ts.literalsLengthTable.init(in.readByte());
+            curTs.literalsLengthTable = ts.literalsLengthTable;
         } else if (literalsLengthCompressionMode == SequenceHeader.CompressionMode.PREDEFINED)
-            currentLiteralsLengthTable = DEFAULT_LITERALS_LENGTH_TABLE;
+            curTs.literalsLengthTable = DEFAULT_LITERALS_LENGTH_TABLE;
         else if (literalsLengthCompressionMode == SequenceHeader.CompressionMode.REPEAT)
-            verify(currentLiteralsLengthTable != null, "Expected match length table to be present");
+            verify(curTs.literalsLengthTable != null, "Expected match length table to be present");
         else if (literalsLengthCompressionMode == SequenceHeader.CompressionMode.FSE_COMPRESSED) {
-            new FseTableForDecompressReader(LITERAL_LENGTH_TABLE_LOG, literalsLengthTable, LITERAL_LENGTH_TABLE_LOG)
+            new FseTableForDecompressReader(LITERAL_LENGTH_TABLE_LOG, ts.literalsLengthTable, LITERAL_LENGTH_TABLE_LOG)
                     .readFseTable(in, (int) (inputLimit - in.getPos()), MAX_LITERALS_LENGTH_SYMBOL);
-            currentLiteralsLengthTable = literalsLengthTable;
+            curTs.literalsLengthTable = ts.literalsLengthTable;
         } else
             throw new RuntimeException("Invalid literals length encoding type");
     }
@@ -597,8 +588,29 @@ public class ZstdFrameDecompressor implements AutoCloseable {
         }
     }
 
-    private static long peekBits(int bitsConsumed, long bitContainer, int numberOfBits) {
-        return (bitContainer << bitsConsumed) >>> 1 >>> (Long.SIZE - numberOfBits - 1);
-    }
+    private static final class TableSet {
 
+        private Table literalsLengthTable;
+        private Table offsetCodesTable;
+        private Table matchLengthTable;
+
+        public static TableSet createNull() {
+            return new TableSet();
+        }
+
+        public static TableSet createEmpty() {
+            TableSet ts = new TableSet();
+            ts.literalsLengthTable = new Table(LITERAL_LENGTH_TABLE_LOG);
+            ts.offsetCodesTable = new Table(OFFSET_TABLE_LOG);
+            ts.matchLengthTable = new Table(MATCH_LENGTH_TABLE_LOG);
+            return ts;
+        }
+
+        public void reset() {
+            literalsLengthTable = null;
+            offsetCodesTable = null;
+            matchLengthTable = null;
+        }
+
+    }
 }
