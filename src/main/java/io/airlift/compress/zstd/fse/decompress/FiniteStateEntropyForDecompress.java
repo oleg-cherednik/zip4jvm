@@ -16,8 +16,10 @@ package io.airlift.compress.zstd.fse.decompress;
 import io.airlift.compress.zstd.In;
 import io.airlift.compress.zstd.Out;
 import io.airlift.compress.zstd.huffman.HuffmanConst;
+import io.airlift.compress.zstd.huffman.Table;
 import io.airlift.compress.zstd.io.BackwardIn;
 import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 
 import java.io.IOException;
 
@@ -27,11 +29,10 @@ import static io.airlift.compress.zstd.model.Util.verify;
 
 public class FiniteStateEntropyForDecompress {
 
-    private final FiniteStateEntropyForDecompress.Table table =
-            new FiniteStateEntropyForDecompress.Table(HuffmanConst.MAX_FSE_TABLE_LOG);
+    private final Table table = new Table(HuffmanConst.MAX_FSE_TABLE_LOG);
 
     public FiniteStateEntropyForDecompress readFseTable(In in, int totalBytes) {
-        new FseTableForDecompressReader(table, HuffmanConst.MAX_TABLE_LOG)
+        new FseTableForDecompressReader(HuffmanConst.MAX_FSE_TABLE_LOG, table, HuffmanConst.MAX_TABLE_LOG)
                 .readFseTable(in, totalBytes, HuffmanConst.MAX_SYMBOL);
         return this;
     }
@@ -90,41 +91,6 @@ public class FiniteStateEntropyForDecompress {
                 break;
             }
         }
-    }
-
-    public static final class Table {
-
-        public int logSize;
-        public final int[] newState;
-        public final byte[] symbol;
-        public final byte[] numberOfBits;
-
-        public Table(int logSize) {
-            int size = 1 << logSize;
-            newState = new int[size];
-            symbol = new byte[size];
-            numberOfBits = new byte[size];
-        }
-
-        public Table(int logSize, int[] newState, byte[] symbol, byte[] numberOfBits) {
-            int size = 1 << logSize;
-
-            if (newState.length != size || symbol.length != size || numberOfBits.length != size)
-                throw new IllegalArgumentException("Expected arrays to match provided size");
-
-            this.logSize = logSize;
-            this.newState = newState;
-            this.symbol = symbol;
-            this.numberOfBits = numberOfBits;
-        }
-
-        public void init(int value) {
-            logSize = 0;
-            symbol[0] = (byte) value;
-            newState[0] = 0;
-            numberOfBits[0] = 0;
-        }
-
     }
 
     private static final class LocalStream {

@@ -14,9 +14,9 @@
 package io.airlift.compress.zstd.compress;
 
 import io.airlift.compress.zstd.In;
-import io.airlift.compress.zstd.fse.decompress.FiniteStateEntropyForDecompress;
 import io.airlift.compress.zstd.fse.decompress.FseTableForDecompressReader;
 import io.airlift.compress.zstd.huffman.HuffmanDecompressor;
+import io.airlift.compress.zstd.huffman.Table;
 import io.airlift.compress.zstd.io.BackwardIn;
 import io.airlift.compress.zstd.io.BoundInDecorator;
 import io.airlift.compress.zstd.io.ByteArrayRandomAccess;
@@ -67,7 +67,7 @@ public class ZstdFrameDecompressor implements AutoCloseable {
             0xFFFD, 0x1FFFD, 0x3FFFD, 0x7FFFD, 0xFFFFD, 0x1FFFFD, 0x3FFFFD, 0x7FFFFD,
             0xFFFFFD, 0x1FFFFFD, 0x3FFFFFD, 0x7FFFFFD, 0xFFFFFFD };
 
-    private static final FiniteStateEntropyForDecompress.Table DEFAULT_LITERALS_LENGTH_TABLE = new FiniteStateEntropyForDecompress.Table(
+    private static final Table DEFAULT_LITERALS_LENGTH_TABLE = new Table(
             6,
             new int[] {
                     0, 16, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 32, 0, 0, 0, 0, 32, 0, 0, 32, 0, 32, 0, 32, 0,
@@ -82,7 +82,7 @@ public class ZstdFrameDecompressor implements AutoCloseable {
                     5, 5, 5, 5, 5, 4, 4, 5, 6, 6, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5,
                     6, 5, 5, 5, 5, 5, 5, 6, 6, 6, 6 });
 
-    private static final FiniteStateEntropyForDecompress.Table DEFAULT_OFFSET_CODES_TABLE = new FiniteStateEntropyForDecompress.Table(
+    private static final Table DEFAULT_OFFSET_CODES_TABLE = new Table(
             5,
             new int[] { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 16, 0, 0, 0, 0, 16, 0, 0, 0, 16, 0, 0, 0, 0, 0, 0,
                     0 },
@@ -91,7 +91,7 @@ public class ZstdFrameDecompressor implements AutoCloseable {
             new byte[] { 5, 4, 5, 5, 5, 5, 4, 5, 5, 5, 5, 4, 5, 5, 5, 4, 5, 5, 5, 5, 4, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5,
                     5 });
 
-    private static final FiniteStateEntropyForDecompress.Table DEFAULT_MATCH_LENGTH_TABLE = new FiniteStateEntropyForDecompress.Table(
+    private static final Table DEFAULT_MATCH_LENGTH_TABLE = new Table(
             6,
             new int[] {
                     0, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 16, 0, 32, 0, 32, 0, 0, 0, 0, 0,
@@ -115,16 +115,13 @@ public class ZstdFrameDecompressor implements AutoCloseable {
 
     private final int[] prevOffs = new int[3];
 
-    private final FiniteStateEntropyForDecompress.Table literalsLengthTable = new FiniteStateEntropyForDecompress.Table(
-            LITERAL_LENGTH_TABLE_LOG);
-    private final FiniteStateEntropyForDecompress.Table offsetCodesTable = new FiniteStateEntropyForDecompress.Table(
-            OFFSET_TABLE_LOG);
-    private final FiniteStateEntropyForDecompress.Table matchLengthTable = new FiniteStateEntropyForDecompress.Table(
-            MATCH_LENGTH_TABLE_LOG);
+    private final Table literalsLengthTable = new Table(LITERAL_LENGTH_TABLE_LOG);
+    private final Table offsetCodesTable = new Table(OFFSET_TABLE_LOG);
+    private final Table matchLengthTable = new Table(MATCH_LENGTH_TABLE_LOG);
 
-    private FiniteStateEntropyForDecompress.Table currentLiteralsLengthTable;
-    private FiniteStateEntropyForDecompress.Table currentOffsetCodesTable;
-    private FiniteStateEntropyForDecompress.Table currentMatchLengthTable;
+    private Table currentLiteralsLengthTable;
+    private Table currentOffsetCodesTable;
+    private Table currentMatchLengthTable;
 
     private final In in;
     private final HuffmanDecompressor huffmanDecompressor = new HuffmanDecompressor();
@@ -503,7 +500,7 @@ public class ZstdFrameDecompressor implements AutoCloseable {
         else if (matchLengthCompressionMode == SequenceHeader.CompressionMode.REPEAT)
             verify(currentMatchLengthTable != null, "Expected match length table to be present");
         else if (matchLengthCompressionMode == SequenceHeader.CompressionMode.FSE_COMPRESSED) {
-            new FseTableForDecompressReader(matchLengthTable, MATCH_LENGTH_TABLE_LOG)
+            new FseTableForDecompressReader(MATCH_LENGTH_TABLE_LOG, matchLengthTable, MATCH_LENGTH_TABLE_LOG)
                     .readFseTable(in, (int) (inputLimit - in.getPos()), MAX_MATCH_LENGTH_SYMBOL);
             currentMatchLengthTable = matchLengthTable;
         } else
@@ -521,7 +518,7 @@ public class ZstdFrameDecompressor implements AutoCloseable {
         else if (offsetCompressionMode == SequenceHeader.CompressionMode.REPEAT)
             verify(currentOffsetCodesTable != null, "Expected match length table to be present");
         else if (offsetCompressionMode == SequenceHeader.CompressionMode.FSE_COMPRESSED) {
-            new FseTableForDecompressReader(offsetCodesTable, OFFSET_TABLE_LOG)
+            new FseTableForDecompressReader(OFFSET_TABLE_LOG, offsetCodesTable, OFFSET_TABLE_LOG)
                     .readFseTable(in, (int) (inputLimit - in.getPos()), DEFAULT_MAX_OFFSET_CODE_SYMBOL);
             currentOffsetCodesTable = offsetCodesTable;
         } else
@@ -538,7 +535,7 @@ public class ZstdFrameDecompressor implements AutoCloseable {
         else if (literalsLengthCompressionMode == SequenceHeader.CompressionMode.REPEAT)
             verify(currentLiteralsLengthTable != null, "Expected match length table to be present");
         else if (literalsLengthCompressionMode == SequenceHeader.CompressionMode.FSE_COMPRESSED) {
-            new FseTableForDecompressReader(literalsLengthTable, LITERAL_LENGTH_TABLE_LOG)
+            new FseTableForDecompressReader(LITERAL_LENGTH_TABLE_LOG, literalsLengthTable, LITERAL_LENGTH_TABLE_LOG)
                     .readFseTable(in, (int) (inputLimit - in.getPos()), MAX_LITERALS_LENGTH_SYMBOL);
             currentLiteralsLengthTable = literalsLengthTable;
         } else
