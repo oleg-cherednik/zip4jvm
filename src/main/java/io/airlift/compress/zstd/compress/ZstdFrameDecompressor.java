@@ -37,14 +37,12 @@ import org.apache.commons.io.IOUtils;
 import java.io.IOException;
 import java.util.Arrays;
 
-import static io.airlift.compress.zstd.model.Constants.DEFAULT_MAX_OFFSET_CODE_SYMBOL;
 import static io.airlift.compress.zstd.model.Constants.LITERALS_LENGTH_BITS;
 import static io.airlift.compress.zstd.model.Constants.LITERAL_LENGTH_TABLE_LOG;
 import static io.airlift.compress.zstd.model.Constants.MAGIC_NUMBER;
 import static io.airlift.compress.zstd.model.Constants.MATCH_LENGTH_BITS;
 import static io.airlift.compress.zstd.model.Constants.MATCH_LENGTH_TABLE_LOG;
 import static io.airlift.compress.zstd.model.Constants.MAX_BLOCK_SIZE;
-import static io.airlift.compress.zstd.model.Constants.MAX_LITERALS_LENGTH_SYMBOL;
 import static io.airlift.compress.zstd.model.Constants.MAX_MATCH_LENGTH_SYMBOL;
 import static io.airlift.compress.zstd.model.Constants.OFFSET_TABLE_LOG;
 import static io.airlift.compress.zstd.model.Constants.SIZE_OF_QWORD;
@@ -311,8 +309,10 @@ public class ZstdFrameDecompressor implements AutoCloseable {
 
             getTableCompute(sequenceHeader.getLiteralsLengthCompressionMode(), inputLimit)
                     .computeLiteralsTable(in, ts, curTs);
+            getTableCompute(sequenceHeader.getOffsetCompressionMode(), inputLimit)
+                    .computeOffsetsTable(in, ts, curTs);
 //            computeLiteralsTable(inputLimit, sequenceHeader.getLiteralsLengthCompressionMode());
-            computeOffsetsTable(inputLimit, sequenceHeader.getOffsetCompressionMode());
+//            computeOffsetsTable(inputLimit, sequenceHeader.getOffsetCompressionMode());
             computeMatchLengthTable(inputLimit, sequenceHeader.getMatchLengthCompressionMode());
 
             // bitStream: it is read backward, i.e. from the last byte of the block towards the tables. The last byte
@@ -508,45 +508,11 @@ public class ZstdFrameDecompressor implements AutoCloseable {
             throw new RuntimeException("Invalid match length encoding type");
     }
 
-    private void computeOffsetsTable(long inputLimit, SequenceHeader.CompressionMode offsetCompressionMode) {
-        if (offsetCompressionMode == SequenceHeader.CompressionMode.RLE) {
-            int value = in.readByte();
-            verify(value <= DEFAULT_MAX_OFFSET_CODE_SYMBOL, "Value exceeds expected maximum value");
-            ts.offsetCodes.init(value);
-            curTs.offsetCodes = ts.offsetCodes;
-        } else if (offsetCompressionMode == SequenceHeader.CompressionMode.PREDEFINED)
-            curTs.offsetCodes = DEFAULT_OFFSET_CODES_TABLE;
-        else if (offsetCompressionMode == SequenceHeader.CompressionMode.REPEAT)
-            verify(curTs.offsetCodes != null, "Expected match length table to be present");
-        else if (offsetCompressionMode == SequenceHeader.CompressionMode.FSE_COMPRESSED) {
-            new FseTableForDecompressReader(OFFSET_TABLE_LOG, ts.offsetCodes, OFFSET_TABLE_LOG)
-                    .readFseTable(in, (int) (inputLimit - in.getPos()), DEFAULT_MAX_OFFSET_CODE_SYMBOL);
-            curTs.offsetCodes = ts.offsetCodes;
-        } else
-            throw new RuntimeException("Invalid offset code encoding type");
-    }
-
-    private void computeLiteralsTable(long inputLimit, SequenceHeader.CompressionMode literalsLengthCompressionMode) {
-        if (literalsLengthCompressionMode == SequenceHeader.CompressionMode.RLE) {
-            ts.literalsLength.init(in.readByte());
-            curTs.literalsLength = ts.literalsLength;
-        } else if (literalsLengthCompressionMode == SequenceHeader.CompressionMode.PREDEFINED)
-            curTs.literalsLength = DEFAULT_LITERALS_LENGTH_TABLE;
-        else if (literalsLengthCompressionMode == SequenceHeader.CompressionMode.REPEAT)
-            verify(curTs.literalsLength != null, "Expected match length table to be present");
-        else if (literalsLengthCompressionMode == SequenceHeader.CompressionMode.FSE_COMPRESSED) {
-            new FseTableForDecompressReader(LITERAL_LENGTH_TABLE_LOG, ts.literalsLength, LITERAL_LENGTH_TABLE_LOG)
-                    .readFseTable(in, (int) (inputLimit - in.getPos()), MAX_LITERALS_LENGTH_SYMBOL);
-            curTs.literalsLength = ts.literalsLength;
-        } else
-            throw new RuntimeException("Invalid literals length encoding type");
-    }
-
     private static TableCompute getTableCompute(SequenceHeader.CompressionMode compressionMode, long inputLimit) {
         if (compressionMode == SequenceHeader.CompressionMode.RLE)
             return new RleTableCompute();
         if (compressionMode == SequenceHeader.CompressionMode.PREDEFINED)
-            return new PredefinedTableCompute(DEFAULT_LITERALS_LENGTH_TABLE);
+            return new PredefinedTableCompute(DEFAULT_LITERALS_LENGTH_TABLE, DEFAULT_OFFSET_CODES_TABLE);
         if (compressionMode == SequenceHeader.CompressionMode.REPEAT)
             return new RepeatTableCompute();
         if (compressionMode == SequenceHeader.CompressionMode.FSE_COMPRESSED)

@@ -11,4 +11,6 @@ public interface TableCompute {
 
     void computeLiteralsTable(In in, TableSet ts, TableSet curTs);
 
+    void computeOffsetsTable(In in, TableSet ts, TableSet curTs);
+
 }

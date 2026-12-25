@@ -13,20 +13,18 @@ import lombok.RequiredArgsConstructor;
 public class PredefinedTableCompute implements TableCompute {
 
     private final Table literalsLength;
+    private final Table offsetCodes;
 
     @Override
     public void computeLiteralsTable(In in, TableSet ts, TableSet curTs) {
         curTs.literalsLength = literalsLength;
     }
 
-//    public void computeOffsetsTable(In in, TableSet ts, TableSet curTs) {
-//        int b = in.readByte();
-//        verify(b <= offsetsMax, "Value exceeds expected maximum value");
-//
-//        ts.offsetCodes.init(b);
-//        curTs.offsetCodes = ts.offsetCodes;
-//    }
-//
+    @Override
+    public void computeOffsetsTable(In in, TableSet ts, TableSet curTs) {
+        curTs.offsetCodes = offsetCodes;
+    }
+
 //    public void computeMatchLengthTable(In in, TableSet ts, TableSet curTs) {
 //        int b = in.readByte();
 //        verify(b <= matchLengthMax, "Value exceeds expected maximum value");
