@@ -132,7 +132,8 @@ public class FiniteStateEntropyForDecompress {
 
     private static final class LocalStream {
 
-        private BackwardIn in;
+        private final BackwardIn in;
+
         private long bits;
         private int bitsConsumed;
 
@@ -142,20 +143,21 @@ public class FiniteStateEntropyForDecompress {
         }
 
         private void init() {
-            bits = readHead(in, Math.min(in.getTotalBytes(), SIZE_OF_QWORD));
-            bitsConsumed = getBitsConsumed(in);
+            bits = readHead();
+            bitsConsumed = getBitsConsumed();
         }
 
-        private static long readHead(BackwardIn bd, int size) {
+        private long readHead() {
+            int size = Math.min(in.getTotalBytes(), SIZE_OF_QWORD);
             long bits = 0;
 
             for (int i = 0; i < size; i++)
-                bits = (bits << 8) | bd.getByte();
+                bits = (bits << 8) | in.getByte();
 
             return bits;
         }
 
-        private static int getBitsConsumed(BackwardIn in) {
+        private int getBitsConsumed() {
             // the whole bitstream, zero-padded up to SIZE_OF_LONG so that the tail of a short stream
             // can be read with a plain getLong() instead of a byte-by-byte special case
             int lastByte = in.peekLastByte();
