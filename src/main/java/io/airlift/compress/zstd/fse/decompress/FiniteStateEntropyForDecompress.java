@@ -17,7 +17,6 @@ import io.airlift.compress.zstd.In;
 import io.airlift.compress.zstd.Out;
 import io.airlift.compress.zstd.huffman.HuffmanConst;
 import io.airlift.compress.zstd.io.BackwardIn;
-import io.airlift.compress.zstd.io.BitBackwardInputDecorator;
 import lombok.Getter;
 
 import static io.airlift.compress.zstd.model.Constants.SIZE_OF_QWORD;
@@ -44,41 +43,27 @@ public class FiniteStateEntropyForDecompress {
                 getBitsConsumed(bd)
         );
 
-        // initialize first FSE stream
-        int state1 = (int) peekBits(ls.bitsConsumed, ls.bits, table.log2Size);
-        ls.bitsConsumed = getBitsConsumed(bd) + table.log2Size;
+        int state1 = (int) ls.getBitsAsLong(table.log2Size);
+        int state2 = (int) ls.getBitsAsLong(table.log2Size);
 
-        BitBackwardInputDecorator bbid1 = new BitBackwardInputDecorator(bd, ls.bits, ls.bitsConsumed);
-        ls.bits = bbid1.getBits();
-        ls.bitsConsumed = bbid1.getBitsConsumed();
-
-        // initialize second FSE stream
-        int state2 = (int) peekBits(ls.bitsConsumed, ls.bits, table.log2Size);
-        ls.bitsConsumed += table.log2Size;
-
-        BitBackwardInputDecorator bbid2 = new BitBackwardInputDecorator(bd, ls.bits, ls.bitsConsumed);
-        ls.bits = bbid2.getBits();
-        ls.bitsConsumed = bbid2.getBitsConsumed();
-
-        // decode 4 symbols per loop
         while (true) {
             int numberOfBits;
 
             weights.writeByte(table.symbol[state1]);
             numberOfBits = table.numberOfBits[state1];
-            state1 = (int) (table.newState[state1] + ls.peekBits(numberOfBits));
+            state1 = (int) (table.newState[state1] + ls.getBitsAsLong(numberOfBits));
 
             weights.writeByte(table.symbol[state2]);
             numberOfBits = table.numberOfBits[state2];
-            state2 = (int) (table.newState[state2] + ls.peekBits(numberOfBits));
+            state2 = (int) (table.newState[state2] + ls.getBitsAsLong(numberOfBits));
 
             weights.writeByte(table.symbol[state1]);
             numberOfBits = table.numberOfBits[state1];
-            state1 = (int) (table.newState[state1] + ls.peekBits(numberOfBits));
+            state1 = (int) (table.newState[state1] + ls.getBitsAsLong(numberOfBits));
 
             weights.writeByte(table.symbol[state2]);
             numberOfBits = table.numberOfBits[state2];
-            state2 = (int) (table.newState[state2] + ls.peekBits(numberOfBits));
+            state2 = (int) (table.newState[state2] + ls.getBitsAsLong(numberOfBits));
 
             ls.load();
 
@@ -89,7 +74,7 @@ public class FiniteStateEntropyForDecompress {
         while (true) {
             weights.writeByte(table.symbol[state1]);
             int numberOfBits = table.numberOfBits[state1];
-            state1 = (int) (table.newState[state1] + ls.peekBits(numberOfBits));
+            state1 = (int) (table.newState[state1] + ls.getBitsAsLong(numberOfBits));
 
             ls.load();
 
@@ -100,7 +85,7 @@ public class FiniteStateEntropyForDecompress {
 
             weights.writeByte(table.symbol[state2]);
             int numberOfBits1 = table.numberOfBits[state2];
-            state2 = (int) (table.newState[state2] + ls.peekBits(numberOfBits1));
+            state2 = (int) (table.newState[state2] + ls.getBitsAsLong(numberOfBits1));
 
             ls.load();
 
@@ -177,10 +162,6 @@ public class FiniteStateEntropyForDecompress {
 
     }
 
-    private static long peekBits(int bitsConsumed, long bitContainer, int numberOfBits) {
-        return (bitContainer << bitsConsumed) >>> 1 >>> (Long.SIZE - numberOfBits - 1);
-    }
-
     private static final class LocalStream {
 
         private BackwardIn in;
@@ -193,9 +174,9 @@ public class FiniteStateEntropyForDecompress {
             this.bitsConsumed = bitsConsumed;
         }
 
-        public long peekBits(int numberOfBits) {
-            long value = (bits << bitsConsumed) >>> 1 >>> (Long.SIZE - numberOfBits - 1);
-            bitsConsumed += numberOfBits;
+        public long getBitsAsLong(int num) {
+            long value = (bits << bitsConsumed) >>> 1 >>> (Long.SIZE - num - 1);
+            bitsConsumed += num;
             return value;
         }
 
