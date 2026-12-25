@@ -37,8 +37,8 @@ class DoubleFastBlockCompressor implements BlockCompressor {
         // We don't want to generate sequences that point before the current window limit, so we "filter" out all results from looking up in the hash tables
         // beyond that point.
         final long windowBaseAddress = context.blockCompressionState.getWindowBaseOffs();
-        final Table longHashTable = context.blockCompressionState.getHashTable();
-        final Table shortHashTable = context.blockCompressionState.getChainTable();
+        final BlockCompressionState.Table longHashTable = context.blockCompressionState.getHashTable();
+        final BlockCompressionState.Table shortHashTable = context.blockCompressionState.getChainTable();
 
         final int inputEnd = in.getLimit();
         final long inputLimit = inputEnd - SIZE_OF_QWORD; // We read a long at a time for computing the hashes
