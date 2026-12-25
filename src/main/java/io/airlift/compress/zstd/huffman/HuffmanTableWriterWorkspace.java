@@ -20,7 +20,7 @@ public class HuffmanTableWriterWorkspace {
     // for encoding weights
     public final byte[] weights = new byte[HuffmanConst.MAX_SYMBOL]; // the weight for the last symbol is implicit
     public final short[] normalizedCounts = new short[HuffmanConst.MAX_TABLE_LOG + 1];
-    public final FseCompressionTable fseTable = new FseCompressionTable(HuffmanConst.MAX_FSE_TABLE_LOG,
-                                                                        HuffmanConst.MAX_TABLE_LOG);
+    public final FseCompressionTable fseTable =
+            new FseCompressionTable(HuffmanConst.MAX_FSE_TABLE_LOG, HuffmanConst.MAX_TABLE_LOG);
 
 }

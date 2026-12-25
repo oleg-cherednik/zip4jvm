@@ -16,7 +16,7 @@ package io.airlift.compress.zstd.compress;
 import lombok.Getter;
 
 @Getter
-class BlockCompressionState {
+public class BlockCompressionState {
 
     private final Table hashTable;
     private final Table chainTable;
