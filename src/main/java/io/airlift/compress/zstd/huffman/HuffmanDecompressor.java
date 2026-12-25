@@ -129,7 +129,9 @@ public class HuffmanDecompressor {
 
     private static void readWeightsAsFse(In in, int totalBytes, Out out) throws IOException {
         long lo = in.getPos();
-        FiniteStateEntropyForDecompress fse = new FiniteStateEntropyForDecompress().readFseTable(in, totalBytes);
+        FiniteStateEntropyForDecompress fse =
+                new FiniteStateEntropyForDecompress()
+                        .readFseTable(in, totalBytes);
         totalBytes -= (int) (in.getPos() - lo);
 
         fse.decompress(BoundInDecorator.create(in, totalBytes), out);

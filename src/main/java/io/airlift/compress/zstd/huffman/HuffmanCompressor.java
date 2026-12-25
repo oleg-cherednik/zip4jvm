@@ -18,7 +18,6 @@ import io.airlift.compress.zstd.Out;
 import io.airlift.compress.zstd.io.BackwardIn;
 import io.airlift.compress.zstd.io.BoundInDecorator;
 import io.airlift.compress.zstd.io.HeaderDataOutDecorator;
-import io.airlift.compress.zstd.io.HuffmanBitOutputStream;
 import io.airlift.compress.zstd.io.RandomAccess;
 import lombok.RequiredArgsConstructor;
 
