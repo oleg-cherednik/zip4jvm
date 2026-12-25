@@ -33,7 +33,7 @@ public class SequencesReader {
     }
 
     private void init() {
-        int lastByte = in.getLastByte();
+        int lastByte = in.peekLastByte();
         verify(lastByte != 0, "Bitstream end mark not present");
 
         bitsConsumed = SIZE_OF_QWORD - highestBit(lastByte);

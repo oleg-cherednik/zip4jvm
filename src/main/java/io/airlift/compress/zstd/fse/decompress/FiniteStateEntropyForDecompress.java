@@ -34,34 +34,34 @@ public class FiniteStateEntropyForDecompress {
         return this;
     }
 
-    public void decompress(BackwardIn bd, Out weights) {
-        verify(bd.getTotalBytes() >= 1, "Bitstream is empty");
+    public void decompress(BackwardIn in, Out out) {
+        verify(in.getTotalBytes() >= 1, "Bitstream is empty");
 
         LocalStream ls = new LocalStream(
-                bd,
-                readHead(bd, Math.min(bd.getTotalBytes(), SIZE_OF_QWORD)),
-                getBitsConsumed(bd)
+                in,
+                readHead(in, Math.min(in.getTotalBytes(), SIZE_OF_QWORD)),
+                getBitsConsumed(in)
         );
 
-        int state1 = (int) ls.getBitsAsLong(table.log2Size);
-        int state2 = (int) ls.getBitsAsLong(table.log2Size);
+        int state1 = (int) ls.getBitsAsLong(table.logSize);
+        int state2 = (int) ls.getBitsAsLong(table.logSize);
 
         while (true) {
             int numberOfBits;
 
-            weights.writeByte(table.symbol[state1]);
+            out.writeByte(table.symbol[state1]);
             numberOfBits = table.numberOfBits[state1];
             state1 = (int) (table.newState[state1] + ls.getBitsAsLong(numberOfBits));
 
-            weights.writeByte(table.symbol[state2]);
+            out.writeByte(table.symbol[state2]);
             numberOfBits = table.numberOfBits[state2];
             state2 = (int) (table.newState[state2] + ls.getBitsAsLong(numberOfBits));
 
-            weights.writeByte(table.symbol[state1]);
+            out.writeByte(table.symbol[state1]);
             numberOfBits = table.numberOfBits[state1];
             state1 = (int) (table.newState[state1] + ls.getBitsAsLong(numberOfBits));
 
-            weights.writeByte(table.symbol[state2]);
+            out.writeByte(table.symbol[state2]);
             numberOfBits = table.numberOfBits[state2];
             state2 = (int) (table.newState[state2] + ls.getBitsAsLong(numberOfBits));
 
@@ -72,25 +72,25 @@ public class FiniteStateEntropyForDecompress {
         }
 
         while (true) {
-            weights.writeByte(table.symbol[state1]);
+            out.writeByte(table.symbol[state1]);
             int numberOfBits = table.numberOfBits[state1];
             state1 = (int) (table.newState[state1] + ls.getBitsAsLong(numberOfBits));
 
             ls.load();
 
             if (ls.isOverflow()) {
-                weights.writeByte(table.symbol[state2]);
+                out.writeByte(table.symbol[state2]);
                 break;
             }
 
-            weights.writeByte(table.symbol[state2]);
+            out.writeByte(table.symbol[state2]);
             int numberOfBits1 = table.numberOfBits[state2];
             state2 = (int) (table.newState[state2] + ls.getBitsAsLong(numberOfBits1));
 
             ls.load();
 
             if (ls.isOverflow()) {
-                weights.writeByte(table.symbol[state1]);
+                out.writeByte(table.symbol[state1]);
                 break;
             }
         }
@@ -106,14 +106,14 @@ public class FiniteStateEntropyForDecompress {
      *
      * @throws RuntimeException when the last byte is {@code 0}
      */
-    private static int getBitsConsumed(BackwardIn bd) {
+    private static int getBitsConsumed(BackwardIn in) {
         // the whole bitstream, zero-padded up to SIZE_OF_LONG so that the tail of a short stream
         // can be read with a plain getLong() instead of a byte-by-byte special case
-        int lastByte = bd.getLastByte();
+        int lastByte = in.peekLastByte();
         verify(lastByte != 0, "Bitstream end mark not present");
 
         // padding bits of a stream shorter than SIZE_OF_LONG are consumed up front
-        int padding = Math.max(0, SIZE_OF_QWORD - bd.getTotalBytes());
+        int padding = Math.max(0, SIZE_OF_QWORD - in.getTotalBytes());
         return SIZE_OF_QWORD - highestBit(lastByte) + padding * 8;
     }
 
@@ -128,33 +128,32 @@ public class FiniteStateEntropyForDecompress {
 
     public static final class Table {
 
-        public int log2Size;
+        public int logSize;
         public final int[] newState;
         public final byte[] symbol;
         public final byte[] numberOfBits;
 
-        public Table(int log2Capacity) {
-            int capacity = 1 << log2Capacity;
-            newState = new int[capacity];
-            symbol = new byte[capacity];
-            numberOfBits = new byte[capacity];
+        public Table(int logSize) {
+            int size = 1 << logSize;
+            newState = new int[size];
+            symbol = new byte[size];
+            numberOfBits = new byte[size];
         }
 
-        public Table(int log2Size, int[] newState, byte[] symbol, byte[] numberOfBits) {
-            int size = 1 << log2Size;
+        public Table(int logSize, int[] newState, byte[] symbol, byte[] numberOfBits) {
+            int size = 1 << logSize;
 
-            if (newState.length != size || symbol.length != size || numberOfBits.length != size) {
+            if (newState.length != size || symbol.length != size || numberOfBits.length != size)
                 throw new IllegalArgumentException("Expected arrays to match provided size");
-            }
 
-            this.log2Size = log2Size;
+            this.logSize = logSize;
             this.newState = newState;
             this.symbol = symbol;
             this.numberOfBits = numberOfBits;
         }
 
         public void init(int value) {
-            log2Size = 0;
+            logSize = 0;
             symbol[0] = (byte) value;
             newState[0] = 0;
             numberOfBits[0] = 0;

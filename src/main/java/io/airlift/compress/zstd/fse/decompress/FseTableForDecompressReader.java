@@ -98,7 +98,7 @@ public class FseTableForDecompressReader {
         int tableSize = 1 << accuracyLog;
         int highThreshold = tableSize - 1;
 
-        table.log2Size = accuracyLog;
+        table.logSize = accuracyLog;
 
         for (byte symbol = 0; symbol < symbolCount; symbol++) {
             if (normalizedCounters[symbol] == -1) {

@@ -327,9 +327,9 @@ public class ZstdFrameDecompressor implements AutoCloseable {
             // initial FSE states, each uses Accuracy_Log bits of its table, in order:
             // Literals_Length_State, Offset_State, Match_Length_State
             // https://www.rfc-editor.org/rfc/rfc8878.html#section-3.1.1.3.2.1.2
-            int literalsLengthState = (int) sequenceReader.peekBits(currentLiteralsLengthTable.log2Size);
-            int offsetCodesState = (int) sequenceReader.peekBits(currentOffsetCodesTable.log2Size);
-            int matchLengthState = (int) sequenceReader.peekBits(currentMatchLengthTable.log2Size);
+            int literalsLengthState = (int) sequenceReader.peekBits(currentLiteralsLengthTable.logSize);
+            int offsetCodesState = (int) sequenceReader.peekBits(currentOffsetCodesTable.logSize);
+            int matchLengthState = (int) sequenceReader.peekBits(currentMatchLengthTable.logSize);
             int sequenceCount = sequenceHeader.getSequenceCount();
 
             // sequences are decoded in order from first to last, Number_of_Sequences times
