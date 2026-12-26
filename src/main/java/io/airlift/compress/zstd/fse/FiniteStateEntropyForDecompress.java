@@ -81,11 +81,12 @@ public class FiniteStateEntropyForDecompress {
             this.in = new BackwardIn(in);
             verify(this.in.getTotalBytes() >= 1, "Bitstream is empty");
             init();
+            readBitsAsInt(1);
         }
 
         private void init() {
             bits = in.getByte();
-            bitsConsumed -= highestBit((int) bits);// + 1;
+            bitsConsumed -= highestBit((int) bits) + 1;
         }
 
         public int inAvailable() {
