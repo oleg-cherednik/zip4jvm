@@ -45,7 +45,6 @@ public class FiniteStateEntropyForDecompress {
 
         while (true) {
             state1 = decompressState(ls, out, state1);
-            ls.load();
 
             if (ls.availableBits() < 0) {
                 out.writeByte(table.symbol[state2]);
@@ -53,7 +52,6 @@ public class FiniteStateEntropyForDecompress {
             }
 
             state2 = decompressState(ls, out, state2);
-            ls.load();
 
             if (ls.availableBits() < 0) {
                 out.writeByte(table.symbol[state1]);
