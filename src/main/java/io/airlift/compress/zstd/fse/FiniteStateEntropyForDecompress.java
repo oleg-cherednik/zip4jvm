@@ -102,8 +102,6 @@ public class FiniteStateEntropyForDecompress {
         private void init() {
             bits = in.getByte();
             bitsConsumed -= highestBit((int) bits);// + 1;
-//            bits = readHead();
-//            bitsConsumed = getBitsConsumed();
         }
 
         public int availableBits() {
@@ -112,24 +110,6 @@ public class FiniteStateEntropyForDecompress {
 
         public int loadedAvailableBits() {
             return Long.SIZE - bitsConsumed;
-        }
-
-        private long readHead() {
-            int size = Math.min(in.getTotalBytes(), SIZE_OF_QWORD);
-            long bits = 0;
-
-            for (int i = 0; i < size; i++)
-                bits = (bits << 8) | in.getByte();
-
-            return bits;
-        }
-
-        private int getBitsConsumed() {
-            int lastByte = in.peekLastByte();
-            verify(lastByte != 0, "Bitstream end mark not present");
-
-            int padding = Math.max(0, SIZE_OF_QWORD - in.getTotalBytes());
-            return SIZE_OF_QWORD - highestBit(lastByte) + padding * 8;
         }
 
         public int readBitsAsInt(int num) {
