@@ -140,10 +140,7 @@ public class FiniteStateEntropyForDecompress {
 
             int bytesToRead = (int) Math.ceil((requiredBits - loadedAvailableBits()) / 8.0);
 
-            for (int i = 0; i < bytesToRead; i++) {
-                if (in.available() <= 0)
-                    break;
-
+            for (int i = 0; i < bytesToRead && in.available() > 0; i++) {
                 int b = in.getByte();
                 bits = (bits << 8) | b;
                 bitsConsumed -= 8;
