@@ -45,10 +45,7 @@ public class FiniteStateEntropyForDecompress {
         }
 
         while (true) {
-            out.writeByte(table.symbol[state1]);
-            int numberOfBits = table.numberOfBits[state1];
-            state1 = table.newState[state1] + ls.readBitsAsInt(numberOfBits);
-
+            state1 = decompressState(ls, out, state1);
             ls.load();
 
             if (ls.isOverflow()) {
@@ -56,10 +53,7 @@ public class FiniteStateEntropyForDecompress {
                 break;
             }
 
-            out.writeByte(table.symbol[state2]);
-            int numberOfBits1 = table.numberOfBits[state2];
-            state2 = table.newState[state2] + ls.readBitsAsInt(numberOfBits1);
-
+            state2 = decompressState(ls, out, state2);
             ls.load();
 
             if (ls.isOverflow()) {
