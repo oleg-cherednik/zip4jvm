@@ -24,23 +24,20 @@ public class FseCompressedTableCompute implements TableCompute {
 
     @Override
     public void computeLiteralsTable(TableSet ts, TableSet curTs) {
-        new FseTableForDecompressReader(LITERAL_LENGTH_TABLE_LOG, ts.literalsLength)
+        curTs.literalsLength = new FseTableForDecompressReader(LITERAL_LENGTH_TABLE_LOG, ts.literalsLength)
                 .readFseTable(in, (int) (inputLimit - in.getPos()), MAX_LITERALS_LENGTH_SYMBOL);
-        curTs.literalsLength = ts.literalsLength;
     }
 
     @Override
     public void computeOffsetsTable(TableSet ts, TableSet curTs) {
-        new FseTableForDecompressReader(OFFSET_TABLE_LOG, ts.offsetCodes)
+        curTs.offsetCodes = new FseTableForDecompressReader(OFFSET_TABLE_LOG, ts.offsetCodes)
                 .readFseTable(in, (int) (inputLimit - in.getPos()), DEFAULT_MAX_OFFSET_CODE_SYMBOL);
-        curTs.offsetCodes = ts.offsetCodes;
     }
 
     @Override
     public void computeMatchLengthTable(TableSet ts, TableSet curTs) {
-        new FseTableForDecompressReader(MATCH_LENGTH_TABLE_LOG, ts.matchLength)
+        curTs.matchLength = new FseTableForDecompressReader(MATCH_LENGTH_TABLE_LOG, ts.matchLength)
                 .readFseTable(in, (int) (inputLimit - in.getPos()), MAX_MATCH_LENGTH_SYMBOL);
-        curTs.matchLength = ts.matchLength;
     }
 
 }
