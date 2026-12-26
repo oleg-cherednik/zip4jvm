@@ -134,10 +134,8 @@ public class HuffmanDecompressor {
         Table table = new FseTableForDecompressReader(HuffmanConst.MAX_FSE_TABLE_LOG, HuffmanConst.MAX_TABLE_LOG)
                 .readFseTable(in, totalBytes, HuffmanConst.MAX_SYMBOL);
 
-        FiniteStateEntropyForDecompress fse = new FiniteStateEntropyForDecompress(table);
         totalBytes -= (int) (in.getPos() - lo);
-
-        fse.decompress(BoundInDecorator.create(in, totalBytes), out);
+        new FiniteStateEntropyForDecompress(BoundInDecorator.create(in, totalBytes), table).decompress(out);
     }
 
     public void decodeSingleStream(In in, Out out) throws IOException {

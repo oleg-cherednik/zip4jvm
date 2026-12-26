@@ -27,9 +27,10 @@ import static io.airlift.compress.zstd.model.Util.verify;
 @RequiredArgsConstructor
 public class FiniteStateEntropyForDecompress {
 
+    private final In in;
     private final Table table;
 
-    public void decompress(In in, Out out) throws IOException {
+    public void decompress(Out out) throws IOException {
         LocalBitBackwardIn ls = new LocalBitBackwardIn(in);
 
         int s1 = ls.readBitsAsInt(table.logSize);
@@ -43,14 +44,13 @@ public class FiniteStateEntropyForDecompress {
 
         while (ls.availableBits() >= 0 && (!done1 || !done2)) {
             int numBits1 = table.numberOfBits[s1];
+            int numBits2 = table.numberOfBits[s2];
 
             if (ls.availableBits() >= numBits1) {
                 s1 = table.newState[s1] + ls.readBitsAsInt(numBits1);
                 out.writeByte(table.symbol[s1]);
             } else
                 done1 = true;
-
-            int numBits2 = table.numberOfBits[s2];
 
             if (ls.availableBits() >= numBits2) {
                 s2 = table.newState[s2] + ls.readBitsAsInt(numBits2);
@@ -61,7 +61,7 @@ public class FiniteStateEntropyForDecompress {
     }
 
     // TODO looks same as BitBackwardWindow
-    private static final class LocalBitBackwardIn {
+    public static final class LocalBitBackwardIn {
 
         private final BackwardIn in;
 
@@ -89,27 +89,34 @@ public class FiniteStateEntropyForDecompress {
         }
 
         public int readBitsAsInt(int num) {
+            num = Math.min(num, Integer.SIZE);
             loadRequiredBits(num);
 
-            if (availableBits() < num) {
-                int a = 0;
-                a++;
-            }
+            num = Math.min(loadedAvailableBits(), num);
 
             long value = (bits << bitsConsumed) >>> 1 >>> (Long.SIZE - num - 1);
             bitsConsumed += num;
 
-            long mask = 0x0;
-
-            for (int i = 0; i < loadedAvailableBits(); i++)
-                mask = mask << 1 | 0x1;
-
-            bits &= mask;
+            if(num == 0) {
+                long v = (bits << bitsConsumed) >>> (Long.SIZE - num);
+                int a = 0;
+                a++;
+            }
 
             return (int) value;
         }
 
-        protected void loadRequiredBits(int requiredBits) {
+        /*
+            public int peekBitsAsInt(int num) {
+        num = Math.min(num, Integer.SIZE);
+        loadRequiredBits(num);
+
+        num = Math.min(loadedAvailableBits(), num);
+        return (int) ((bits << bitsConsumed) >>> (Long.SIZE - num));
+    }
+         */
+
+        private void loadRequiredBits(int requiredBits) {
             if (requiredBits <= loadedAvailableBits())
                 return;
 

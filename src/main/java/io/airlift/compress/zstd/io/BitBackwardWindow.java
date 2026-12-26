@@ -58,11 +58,11 @@ public class BitBackwardWindow {
      * @return bits
      */
     public int peekBitsAsInt(int num) {
-        num = Math.min(num, Integer.SIZE);
+        num = Math.min(Math.max(0, num), Integer.SIZE);
         loadRequiredBits(num);
 
         num = Math.min(loadedAvailableBits(), num);
-        return (int) ((bits << bitsConsumed) >>> (Long.SIZE - num));
+        return num == 0 ? 0 : (int) ((bits << bitsConsumed) >>> (Long.SIZE - num));
     }
 
     public int readBitsAsInt(int num) {

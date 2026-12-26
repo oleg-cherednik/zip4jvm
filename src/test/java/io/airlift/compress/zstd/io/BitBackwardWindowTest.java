@@ -63,6 +63,29 @@ public class BitBackwardWindowTest {
         assertThat(bbw.availableBits()).isEqualTo(0);
     }
 
+    public void shouldPeekAndThenReadCorrectlyZeroBits() throws IOException {
+        byte[] data = {
+                (byte) 0b00000100,
+                (byte) 0b01001001,
+                (byte) 0b01010100,
+                (byte) 0b01011111,
+                (byte) 0b01001000,
+                (byte) 0b01101011,
+                (byte) 0b01010001,
+                (byte) 0b11000111
+        };
+        int totalBits = data.length * 8;
+
+        BackwardIn in = new BackwardIn(new ByteArrayRandomAccess(data));
+        BitBackwardWindow bbw = new BitBackwardWindow(in);
+
+        assertThat(bbw.availableBits()).isEqualTo(totalBits);
+        assertThat(bbw.peekBitsAsInt(0)).isEqualTo(0);
+        assertThat(bbw.availableBits()).isEqualTo(totalBits);
+        assertThat(bbw.readBitsAsInt(0)).isEqualTo(0);
+        assertThat(bbw.availableBits()).isEqualTo(totalBits);
+    }
+
     public void shouldNotMoveConsumeBitsWhenPeekBits() throws IOException {
         byte[] data = { (byte) 0b11010110 };
 
