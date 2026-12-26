@@ -2,9 +2,7 @@ package io.airlift.compress.zstd.io;
 
 import lombok.Getter;
 
-import static io.airlift.compress.zstd.model.Constants.SIZE_OF_QWORD;
 import static io.airlift.compress.zstd.model.Util.highestBit;
-import static io.airlift.compress.zstd.model.Util.verify;
 
 /**
  * @author Oleg Cherednik
@@ -24,20 +22,8 @@ public class SequencesBitBackwardReader {
     }
 
     private void init() {
-        int lastByte = in.peekLastByte();
-        verify(lastByte != 0, "Bitstream end mark not present");
-
         bits = in.getByte();
         bitsConsumed -= highestBit((int) bits) + 1;
-    }
-
-    private long readTail(int totalBytes) {
-        long bits = 0;
-
-        for (int i = 0; i < totalBytes; i++)
-            bits = (bits << 8) | in.getByte();
-
-        return bits;
     }
 
     public int availableBits() {

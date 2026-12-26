@@ -29,7 +29,6 @@ public class BackwardInTest {
         byte[] data = { 0x11, 0x22, 0x33, 0x44 };
         BackwardIn in = new BackwardIn(new ByteArrayRandomAccess(data));
 
-        assertThat(in.peekLastByte()).isEqualTo(0x44);
         assertThat(in.getOffs()).isEqualTo(3);
 
         assertThat(in.getByte()).isEqualTo(0x44);
@@ -37,8 +36,6 @@ public class BackwardInTest {
         assertThat(in.getByte()).isEqualTo(0x22);
         assertThat(in.getByte()).isEqualTo(0x11);
         assertThat(in.getOffs()).isEqualTo(-1);
-        // the end byte stays available after the cursor has moved
-        assertThat(in.peekLastByte()).isEqualTo(0x44);
     }
 
     public void shouldReadLongAsLittleEndianOfTheLastEightBytes() throws IOException {

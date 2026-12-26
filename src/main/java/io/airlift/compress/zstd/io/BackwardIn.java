@@ -60,14 +60,6 @@ public class BackwardIn {
     }
 
     /**
-     * Unsigned value ({@code 0..255}) of the last copied byte. That byte carries the bitstream end mark. The
-     * cursor does not move.
-     */
-    public int peekLastByte() {
-        return buf[totalBytes - 1] & 0xFF;
-    }
-
-    /**
      * Returns the byte at {@link #offs} as an unsigned value ({@code 0..255})
      * and moves the cursor one byte toward the start of the range.
      *
