@@ -32,7 +32,7 @@ public class FiniteStateEntropyForDecompress {
 
     public void decompress(Out out) throws IOException {
         BitBackwardWindow bbw = new BitBackwardWindow(new BackwardIn(in));
-        verify(bbw.readBitsAsInt(1) == 1, "Huffman stream highest bit should be 1");
+        verify(bbw.readBitsAsInt(1) == 1, "FSE stream highest bit should be 1");
 
         int s1 = bbw.readBitsAsInt(table.logSize);
         int s2 = bbw.readBitsAsInt(table.logSize);
