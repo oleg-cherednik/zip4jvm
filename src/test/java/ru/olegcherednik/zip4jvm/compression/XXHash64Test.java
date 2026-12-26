@@ -17,7 +17,7 @@
 package ru.olegcherednik.zip4jvm.compression;
 
 import com.github.luben.zstd.ZstdCompressCtx;
-import io.airlift.compress.zstd.compress.XXHash64;
+import ru.olegcherednik.zip4jvm.compress.zstd.compress.XXHash64;
 import org.testng.annotations.Test;
 
 import java.nio.charset.StandardCharsets;

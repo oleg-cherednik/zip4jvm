@@ -21,10 +21,10 @@ import ru.olegcherednik.zip4jvm.model.settings.CompressionLevelEnum;
 import ru.olegcherednik.zip4jvm.utils.ThreadLocalBuffer;
 import ru.olegcherednik.zip4jvm.utils.quitely.Quietly;
 
-import io.airlift.compress.zstd.InputStreamToInAdapter;
-import io.airlift.compress.zstd.ZstdCompressor;
-import io.airlift.compress.zstd.io.ByteArrayRandomAccess;
-import io.airlift.compress.zstd.io.RandomAccess;
+import ru.olegcherednik.zip4jvm.compress.zstd.InputStreamToInAdapter;
+import ru.olegcherednik.zip4jvm.compress.zstd.ZstdCompressor;
+import ru.olegcherednik.zip4jvm.compress.zstd.io.ByteArrayRandomAccess;
+import ru.olegcherednik.zip4jvm.compress.zstd.io.RandomAccess;
 import org.apache.commons.io.IOUtils;
 
 import java.io.ByteArrayInputStream;

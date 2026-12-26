@@ -29,11 +29,11 @@ import ru.olegcherednik.zip4jvm.model.settings.ZipSettings;
 
 import com.github.luben.zstd.Zstd;
 import com.github.luben.zstd.ZstdCompressCtx;
-import io.airlift.compress.zstd.InputStreamToInAdapter;
-import io.airlift.compress.zstd.ZstdCompressor;
-import io.airlift.compress.zstd.ZstdInputStream;
-import io.airlift.compress.zstd.io.ByteArrayRandomAccess;
-import io.airlift.compress.zstd.io.RandomAccess;
+import ru.olegcherednik.zip4jvm.compress.zstd.InputStreamToInAdapter;
+import ru.olegcherednik.zip4jvm.compress.zstd.ZstdCompressor;
+import ru.olegcherednik.zip4jvm.compress.zstd.ZstdInputStream;
+import ru.olegcherednik.zip4jvm.compress.zstd.io.ByteArrayRandomAccess;
+import ru.olegcherednik.zip4jvm.compress.zstd.io.RandomAccess;
 import org.apache.commons.io.IOUtils;
 import org.testng.annotations.Test;
 
