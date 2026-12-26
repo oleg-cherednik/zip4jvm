@@ -18,7 +18,6 @@ import io.airlift.compress.zstd.Out;
 import io.airlift.compress.zstd.huffman.Table;
 import io.airlift.compress.zstd.io.BackwardIn;
 import lombok.RequiredArgsConstructor;
-import org.apache.commons.io.IOUtils;
 
 import java.io.IOException;
 
@@ -33,47 +32,29 @@ public class FiniteStateEntropyForDecompress {
     public void decompress(In in, Out out) throws IOException {
         LocalBitBackwardIn ls = new LocalBitBackwardIn(in);
 
-        int state1 = ls.readBitsAsInt(table.logSize);
-        int state2 = ls.readBitsAsInt(table.logSize);
+        int s1 = ls.readBitsAsInt(table.logSize);
+        int s2 = ls.readBitsAsInt(table.logSize);
 
-        out.writeByte(table.symbol[state1]);
-        out.writeByte(table.symbol[state2]);
-
-        while (ls.inAvailable() > 0) {
-            int numBits1 = table.numberOfBits[state1];
-
-            if (ls.availableBits() >= numBits1) {
-                state1 = table.newState[state1] + ls.readBitsAsInt(numBits1);
-                out.writeByte(table.symbol[state1]);
-            }
-
-            int numBits2 = table.numberOfBits[state2];
-
-            if (ls.availableBits() >= numBits2) {
-                state2 = table.newState[state2] + ls.readBitsAsInt(numBits2);
-                out.writeByte(table.symbol[state2]);
-            }
-
-            ls.load();
-        }
+        out.writeByte(table.symbol[s1]);
+        out.writeByte(table.symbol[s2]);
 
         boolean done1 = false;
         boolean done2 = false;
 
         while (ls.availableBits() >= 0 && (!done1 || !done2)) {
-            int numBits1 = table.numberOfBits[state1];
+            int numBits1 = table.numberOfBits[s1];
 
             if (ls.availableBits() >= numBits1) {
-                state1 = table.newState[state1] + ls.readBitsAsInt(numBits1);
-                out.writeByte(table.symbol[state1]);
+                s1 = table.newState[s1] + ls.readBitsAsInt(numBits1);
+                out.writeByte(table.symbol[s1]);
             } else
                 done1 = true;
 
-            int numBits2 = table.numberOfBits[state2];
+            int numBits2 = table.numberOfBits[s2];
 
             if (ls.availableBits() >= numBits2) {
-                state2 = table.newState[state2] + ls.readBitsAsInt(numBits2);
-                out.writeByte(table.symbol[state2]);
+                s2 = table.newState[s2] + ls.readBitsAsInt(numBits2);
+                out.writeByte(table.symbol[s2]);
             } else
                 done2 = true;
         }
@@ -97,10 +78,6 @@ public class FiniteStateEntropyForDecompress {
         private void init() {
             bits = in.getByte();
             bitsConsumed -= highestBit((int) bits) + 1;
-        }
-
-        public int inAvailable() {
-            return in.available();
         }
 
         public int availableBits() {
@@ -130,16 +107,6 @@ public class FiniteStateEntropyForDecompress {
             bits &= mask;
 
             return (int) value;
-        }
-
-        public void load() {
-            int bytesToRead = Math.min(1, bitsConsumed / 8);
-
-            for (int i = 0; i < bytesToRead && in.available() > 0; i++) {
-                int b = in.getByte();
-                bits = (bits << 8) | b;
-                bitsConsumed -= 8;
-            }
         }
 
         protected void loadRequiredBits(int requiredBits) {
