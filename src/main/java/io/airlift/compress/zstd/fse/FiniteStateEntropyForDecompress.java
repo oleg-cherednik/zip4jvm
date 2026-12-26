@@ -43,7 +43,7 @@ public class FiniteStateEntropyForDecompress {
             ls.load();
         }
 
-        while (true) {
+        while (ls.availableBits() >= 0) {
             state1 = decompressState(ls, out, state1);
 
             if (ls.availableBits() < 0) {
@@ -62,8 +62,8 @@ public class FiniteStateEntropyForDecompress {
 
     private int decompressState(LocalBitBackwardIn ls, Out out, int state) {
         out.writeByte(table.symbol[state]);
-        int numberOfBits1 = table.numberOfBits[state];
-        return table.newState[state] + ls.readBitsAsInt(numberOfBits1);
+        int numBits = table.numberOfBits[state];
+        return table.newState[state] + ls.readBitsAsInt(numBits);
     }
 
     // TODO looks same as BitBackwardWindow
