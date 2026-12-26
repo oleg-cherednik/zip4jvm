@@ -16,6 +16,7 @@ package io.airlift.compress.zstd.huffman;
 import io.airlift.compress.zstd.In;
 import io.airlift.compress.zstd.Out;
 import io.airlift.compress.zstd.fse.decompress.FiniteStateEntropyForDecompress;
+import io.airlift.compress.zstd.fse.decompress.FseTableForDecompressReader;
 import io.airlift.compress.zstd.io.BackwardIn;
 import io.airlift.compress.zstd.io.BitBackwardWindow;
 import io.airlift.compress.zstd.io.BoundInDecorator;
@@ -129,9 +130,11 @@ public class HuffmanDecompressor {
 
     private static void readWeightsAsFse(In in, int totalBytes, Out out) throws IOException {
         long lo = in.getPos();
-        FiniteStateEntropyForDecompress fse =
-                new FiniteStateEntropyForDecompress()
-                        .readFseTable(in, totalBytes);
+
+        Table table = new FseTableForDecompressReader(HuffmanConst.MAX_FSE_TABLE_LOG, HuffmanConst.MAX_TABLE_LOG)
+                .readFseTable(in, totalBytes, HuffmanConst.MAX_SYMBOL);
+
+        FiniteStateEntropyForDecompress fse = new FiniteStateEntropyForDecompress(table);
         totalBytes -= (int) (in.getPos() - lo);
 
         fse.decompress(BoundInDecorator.create(in, totalBytes), out);

@@ -15,7 +15,6 @@ package io.airlift.compress.zstd.fse.decompress;
 
 import io.airlift.compress.zstd.In;
 import io.airlift.compress.zstd.Out;
-import io.airlift.compress.zstd.huffman.HuffmanConst;
 import io.airlift.compress.zstd.huffman.Table;
 import io.airlift.compress.zstd.io.BackwardIn;
 import lombok.Getter;
@@ -27,15 +26,10 @@ import static io.airlift.compress.zstd.model.Constants.SIZE_OF_QWORD;
 import static io.airlift.compress.zstd.model.Util.highestBit;
 import static io.airlift.compress.zstd.model.Util.verify;
 
+@RequiredArgsConstructor
 public class FiniteStateEntropyForDecompress {
 
-    private final Table table = new Table(HuffmanConst.MAX_FSE_TABLE_LOG);
-
-    public FiniteStateEntropyForDecompress readFseTable(In in, int totalBytes) {
-        new FseTableForDecompressReader(HuffmanConst.MAX_FSE_TABLE_LOG, table, HuffmanConst.MAX_TABLE_LOG)
-                .readFseTable(in, totalBytes, HuffmanConst.MAX_SYMBOL);
-        return this;
-    }
+    private final Table table;
 
     public void decompress(In in, Out out) throws IOException {
         LocalStream ls = new LocalStream(in);

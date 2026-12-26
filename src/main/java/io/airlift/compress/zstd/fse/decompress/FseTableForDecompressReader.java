@@ -28,9 +28,13 @@ public class FseTableForDecompressReader {
     private final short[] nextSymbol = new short[HuffmanConst.MAX_SYMBOL + 1];
     private final short[] normalizedCounters = new short[HuffmanConst.MAX_SYMBOL + 1];
 
-    private final int logSize;
-    private final Table table;
     private final int maxTableLog;
+    private final Table table;
+
+    public FseTableForDecompressReader(int logSize, int maxTableLog) {
+        this.maxTableLog = maxTableLog;
+        table = new Table(logSize);
+    }
 
     // 4.1.1. FSE Table Description
     // bytes are read from 'in' sequentially; when the method returns, 'in' points to the first byte behind the table
