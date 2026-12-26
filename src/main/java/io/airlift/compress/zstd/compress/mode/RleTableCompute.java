@@ -29,18 +29,19 @@ public class RleTableCompute implements TableCompute {
 
     @Override
     public void computeOffsetsTable(TableSet ts, TableSet curTs) {
-        int value = in.readByte();
-        verify(value <= DEFAULT_MAX_OFFSET_CODE_SYMBOL, "Value exceeds expected maximum value");
-        ts.offsetCodes.init(value);
+        int b = in.readByte();
+        verify(b <= DEFAULT_MAX_OFFSET_CODE_SYMBOL, "Value exceeds expected maximum value");
+
+        ts.offsetCodes.init(b);
         curTs.offsetCodes = ts.offsetCodes;
     }
 
     @Override
     public void computeMatchLengthTable(TableSet ts, TableSet curTs) {
-        int value = in.readByte();
-        verify(value <= MAX_MATCH_LENGTH_SYMBOL, "Value exceeds expected maximum value");
+        int b = in.readByte();
+        verify(b <= MAX_MATCH_LENGTH_SYMBOL, "Value exceeds expected maximum value");
 
-        ts.matchLength.init(value);
+        ts.matchLength.init(b);
         curTs.matchLength = ts.matchLength;
     }
 

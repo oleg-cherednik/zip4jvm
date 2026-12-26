@@ -1,6 +1,5 @@
 package io.airlift.compress.zstd.compress.mode;
 
-import io.airlift.compress.zstd.In;
 import io.airlift.compress.zstd.compress.TableSet;
 import lombok.RequiredArgsConstructor;
 
@@ -12,8 +11,6 @@ import static io.airlift.compress.zstd.model.Util.verify;
  */
 @RequiredArgsConstructor
 public class RepeatTableCompute implements TableCompute {
-
-    private final In in;
 
     @Override
     public void computeLiteralsTable(TableSet ts, TableSet curTs) {

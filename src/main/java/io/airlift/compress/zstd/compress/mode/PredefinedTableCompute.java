@@ -1,6 +1,5 @@
 package io.airlift.compress.zstd.compress.mode;
 
-import io.airlift.compress.zstd.In;
 import io.airlift.compress.zstd.compress.TableSet;
 import io.airlift.compress.zstd.huffman.Table;
 import lombok.RequiredArgsConstructor;
@@ -12,7 +11,6 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class PredefinedTableCompute implements TableCompute {
 
-    private final In in;
     private final Table literalsLength;
     private final Table offsetCodes;
     private final Table matchLength;

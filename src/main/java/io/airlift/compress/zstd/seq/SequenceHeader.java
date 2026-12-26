@@ -104,8 +104,7 @@ public class SequenceHeader {
         PREDEFINED(0) {
             @Override
             public TableCompute getTableCompute(In in, long inputLimit) {
-                return new PredefinedTableCompute(in,
-                                                  DEFAULT_LITERALS_LENGTH_TABLE,
+                return new PredefinedTableCompute(DEFAULT_LITERALS_LENGTH_TABLE,
                                                   DEFAULT_OFFSET_CODES_TABLE,
                                                   DEFAULT_MATCH_LENGTH_TABLE);
             }
@@ -149,7 +148,7 @@ public class SequenceHeader {
         REPEAT(3) {
             @Override
             public TableCompute getTableCompute(In in, long inputLimit) {
-                return new RepeatTableCompute(in);
+                return new RepeatTableCompute();
             }
         };
 
