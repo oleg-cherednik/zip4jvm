@@ -20,7 +20,6 @@ import io.airlift.compress.zstd.io.BackwardIn;
 import io.airlift.compress.zstd.io.BitBackwardWindow;
 import io.airlift.compress.zstd.io.BoundInDecorator;
 import io.airlift.compress.zstd.io.ByteArrayRandomAccess;
-import io.airlift.compress.zstd.io.SequencesBitBackwardReader;
 import io.airlift.compress.zstd.model.BlockHeader;
 import io.airlift.compress.zstd.model.FrameHeader;
 import io.airlift.compress.zstd.model.LiteralsSectionHeader;
@@ -33,12 +32,9 @@ import java.io.IOException;
 import java.util.Arrays;
 
 import static io.airlift.compress.zstd.model.Constants.LITERALS_LENGTH_BITS;
-import static io.airlift.compress.zstd.model.Constants.LITERAL_LENGTH_TABLE_LOG;
 import static io.airlift.compress.zstd.model.Constants.MAGIC_NUMBER;
 import static io.airlift.compress.zstd.model.Constants.MATCH_LENGTH_BITS;
-import static io.airlift.compress.zstd.model.Constants.MATCH_LENGTH_TABLE_LOG;
 import static io.airlift.compress.zstd.model.Constants.MAX_BLOCK_SIZE;
-import static io.airlift.compress.zstd.model.Constants.OFFSET_TABLE_LOG;
 import static io.airlift.compress.zstd.model.Constants.SIZE_OF_QWORD;
 import static io.airlift.compress.zstd.model.Util.verify;
 
