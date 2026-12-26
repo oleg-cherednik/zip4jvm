@@ -22,7 +22,6 @@ import lombok.RequiredArgsConstructor;
 
 import java.io.IOException;
 
-import static io.airlift.compress.zstd.model.Constants.SIZE_OF_QWORD;
 import static io.airlift.compress.zstd.model.Util.highestBit;
 import static io.airlift.compress.zstd.model.Util.verify;
 
@@ -37,28 +36,13 @@ public class FiniteStateEntropyForDecompress {
         int state1 = ls.readBitsAsInt(table.logSize);
         int state2 = ls.readBitsAsInt(table.logSize);
 
-        do {
-            int numberOfBits;
-
-            out.writeByte(table.symbol[state1]);
-            numberOfBits = table.numberOfBits[state1];
-            state1 = table.newState[state1] + ls.readBitsAsInt(numberOfBits);
-
-            out.writeByte(table.symbol[state2]);
-            numberOfBits = table.numberOfBits[state2];
-            state2 = table.newState[state2] + ls.readBitsAsInt(numberOfBits);
-
-            out.writeByte(table.symbol[state1]);
-            numberOfBits = table.numberOfBits[state1];
-            state1 = table.newState[state1] + ls.readBitsAsInt(numberOfBits);
-
-            out.writeByte(table.symbol[state2]);
-            numberOfBits = table.numberOfBits[state2];
-            state2 = table.newState[state2] + ls.readBitsAsInt(numberOfBits);
-
+        while (!ls.done) {
+            state1 = decompressState(ls, out, state1);
+            state2 = decompressState(ls, out, state2);
+            state1 = decompressState(ls, out, state1);
+            state2 = decompressState(ls, out, state2);
             ls.load();
-
-        } while (!ls.done);
+        }
 
         while (true) {
             out.writeByte(table.symbol[state1]);
@@ -83,6 +67,12 @@ public class FiniteStateEntropyForDecompress {
                 break;
             }
         }
+    }
+
+    private int decompressState(LocalBitBackwardIn ls, Out out, int state) {
+        out.writeByte(table.symbol[state]);
+        int numberOfBits1 = table.numberOfBits[state];
+        return table.newState[state] + ls.readBitsAsInt(numberOfBits1);
     }
 
     // TODO looks same as BitBackwardWindow
