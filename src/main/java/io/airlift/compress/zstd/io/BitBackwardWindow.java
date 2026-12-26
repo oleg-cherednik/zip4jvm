@@ -68,14 +68,6 @@ public class BitBackwardWindow {
     public int readBitsAsInt(int num) {
         int value = peekBitsAsInt(num);
         bitsConsumed += Math.min(loadedAvailableBits(), num);
-
-        long mask = 0x0;
-
-        for (int i = 0; i < loadedAvailableBits(); i++)
-            mask = mask << 1 | 0x1;
-
-        bits &= mask;
-
         return value;
     }
 

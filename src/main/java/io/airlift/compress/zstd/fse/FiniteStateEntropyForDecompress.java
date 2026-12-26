@@ -32,7 +32,7 @@ public class FiniteStateEntropyForDecompress {
     private final Table table;
 
     public void decompress(In in, Out out) throws IOException {
-        LocalStream ls = new LocalStream(in);
+        LocalBitBackwardIn ls = new LocalBitBackwardIn(in);
 
         int state1 = ls.readBitsAsInt(table.logSize);
         int state2 = ls.readBitsAsInt(table.logSize);
@@ -86,22 +86,24 @@ public class FiniteStateEntropyForDecompress {
     }
 
     // TODO looks same as BitBackwardWindow
-    private static final class LocalStream {
+    private static final class LocalBitBackwardIn {
 
         private final BackwardIn in;
 
         private long bits;
-        private int bitsConsumed;
+        private int bitsConsumed = Long.SIZE;
 
-        public LocalStream(In in) throws IOException {
+        public LocalBitBackwardIn(In in) throws IOException {
             this.in = new BackwardIn(in);
             verify(this.in.getTotalBytes() >= 1, "Bitstream is empty");
             init();
         }
 
         private void init() {
-            bits = readHead();
-            bitsConsumed = getBitsConsumed();
+            bits = in.getByte();
+            bitsConsumed -= highestBit((int) bits);// + 1;
+//            bits = readHead();
+//            bitsConsumed = getBitsConsumed();
         }
 
         public int availableBits() {
@@ -134,14 +136,6 @@ public class FiniteStateEntropyForDecompress {
             loadRequiredBits(num);
             long value = (bits << bitsConsumed) >>> 1 >>> (Long.SIZE - num - 1);
             bitsConsumed += num;
-
-            long mask = 0x0;
-
-            for (int i = 0; i < loadedAvailableBits(); i++)
-                mask = mask << 1 | 0x1;
-
-            bits &= mask;
-
             return (int) value;
         }
 
