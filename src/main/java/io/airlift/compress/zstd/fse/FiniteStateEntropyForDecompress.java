@@ -49,14 +49,16 @@ public class FiniteStateEntropyForDecompress {
         while (ls.availableBits() >= 0) {
             System.out.println("--- 2 ---");
 
-            state1 = decompressState2(ls, out, state1);
+            out.writeByte(table.symbol[state1]);
+            state1 = decompressState2(ls, state1);
 
             if (state1 == IOUtils.EOF) {
                 out.writeByte(table.symbol[state2]);
                 break;
             }
 
-            state2 = decompressState2(ls, out, state2);
+            out.writeByte(table.symbol[state2]);
+            state2 = decompressState2(ls, state2);
 
             if (state2 == IOUtils.EOF) {
                 out.writeByte(table.symbol[state1]);
@@ -75,9 +77,8 @@ public class FiniteStateEntropyForDecompress {
         return ls.availableBits() >= numBits ? table.newState[state] + ls.readBitsAsInt(numBits) : IOUtils.EOF;
     }
 
-    private int decompressState2(LocalBitBackwardIn ls, Out out, int state) {
+    private int decompressState2(LocalBitBackwardIn ls, int state) {
         System.out.printf("decompressState: ab=%d, ia=%d\n", ls.availableBits(), ls.inAvailable());
-        out.writeByte(table.symbol[state]);
         int numBits = table.numberOfBits[state];
         return ls.availableBits() >= numBits ? table.newState[state] + ls.readBitsAsInt(numBits) : IOUtils.EOF;
     }
