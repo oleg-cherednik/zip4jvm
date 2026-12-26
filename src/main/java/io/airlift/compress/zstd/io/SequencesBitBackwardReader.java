@@ -27,15 +27,8 @@ public class SequencesBitBackwardReader {
         int lastByte = in.peekLastByte();
         verify(lastByte != 0, "Bitstream end mark not present");
 
-        bitsConsumed = SIZE_OF_QWORD - highestBit(lastByte);
-        int totalBytes = in.getTotalBytes();
-
-        if (totalBytes >= SIZE_OF_QWORD) {  /* normal case */
-            bits = in.readQword();
-        } else {
-            bits = readTail(totalBytes);
-            bitsConsumed += (SIZE_OF_QWORD - totalBytes) * 8;
-        }
+        bits = in.getByte();
+        bitsConsumed -= highestBit((int) bits) + 1;
     }
 
     private long readTail(int totalBytes) {

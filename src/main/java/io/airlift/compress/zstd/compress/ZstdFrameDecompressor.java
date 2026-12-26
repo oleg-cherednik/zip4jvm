@@ -312,6 +312,7 @@ public class ZstdFrameDecompressor implements AutoCloseable {
             // https://www.rfc-editor.org/rfc/rfc8878.html#section-4.1
             BackwardIn bi = new BackwardIn(BoundInDecorator.create(in, (int) (inputLimit - in.getPos())));
             SequencesBitBackwardReader sequenceReader = new SequencesBitBackwardReader(bi);
+            verify(sequenceReader.readBitsAsInt(1) == 1, "SequenceREader stream highest bit should be 1");
 
             // initial FSE states, each uses Accuracy_Log bits of its table, in order:
             // Literals_Length_State, Offset_State, Match_Length_State
