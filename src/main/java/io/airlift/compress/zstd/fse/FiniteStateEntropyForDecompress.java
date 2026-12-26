@@ -50,29 +50,31 @@ public class FiniteStateEntropyForDecompress {
         out.writeByte(table.symbol[state1]);
         out.writeByte(table.symbol[state2]);
 
-        int numBits1 = 0;
-        int numBits2 = 0;
+        boolean done1 = false;
+        boolean done2 = false;
 
-        while (ls.availableBits() >= 0 && (ls.availableBits() >= numBits1 || ls.availableBits() >= numBits2)) {
+        while (ls.availableBits() >= 0 && (!done1 || !done2)) {
             System.out.printf("%d - %d (%d)\n", state1, state2, ls.availableBits());
 //            out.writeByte(table.symbol[state1]);
-            numBits1 = table.numberOfBits[state1];
+            int numBits1 = table.numberOfBits[state1];
 
             if (ls.availableBits() >= numBits1) {
                 state1 = table.newState[state1] + ls.readBitsAsInt(numBits1);
                 out.writeByte(table.symbol[state1]);
             } else {
+                done1 = true;
 //                out.writeByte(table.symbol[state2]);
 //                break;
             }
 
 //            out.writeByte(table.symbol[state2]);
-            numBits2 = table.numberOfBits[state2];
+            int numBits2 = table.numberOfBits[state2];
 
             if (ls.availableBits() >= numBits2) {
                 state2 = table.newState[state2] + ls.readBitsAsInt(numBits2);
                 out.writeByte(table.symbol[state2]);
             } else {
+                done2 = true;
 //                out.writeByte(table.symbol[state1]);
 //                break;
             }
