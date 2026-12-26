@@ -38,8 +38,6 @@ public class FiniteStateEntropyForDecompress {
         while (ls.inAvailable() > 0) {
             state1 = decompressState(ls, out, state1);
             state2 = decompressState(ls, out, state2);
-            state1 = decompressState(ls, out, state1);
-            state2 = decompressState(ls, out, state2);
             ls.load();
         }
 
@@ -61,6 +59,7 @@ public class FiniteStateEntropyForDecompress {
     }
 
     private int decompressState(LocalBitBackwardIn ls, Out out, int state) {
+        System.out.printf("decompressState: ab=%d, ia=%d\n", ls.availableBits(), ls.inAvailable());
         out.writeByte(table.symbol[state]);
         int numBits = table.numberOfBits[state];
         return table.newState[state] + ls.readBitsAsInt(numBits);
@@ -102,11 +101,19 @@ public class FiniteStateEntropyForDecompress {
             loadRequiredBits(num);
             long value = (bits << bitsConsumed) >>> 1 >>> (Long.SIZE - num - 1);
             bitsConsumed += num;
+
+            long mask = 0x0;
+
+            for (int i = 0; i < loadedAvailableBits(); i++)
+                mask = mask << 1 | 0x1;
+
+            bits &= mask;
+
             return (int) value;
         }
 
         public void load() {
-            int bytesToRead = bitsConsumed / 8;
+            int bytesToRead = Math.min(1, bitsConsumed / 8);
 
             for (int i = 0; i < bytesToRead && in.available() > 0; i++) {
                 int b = in.getByte();
