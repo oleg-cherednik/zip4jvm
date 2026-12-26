@@ -19,7 +19,7 @@ import io.airlift.compress.zstd.model.Histogram;
 import io.airlift.compress.zstd.model.Util;
 import io.airlift.compress.zstd.io.MaskBitOutputStream;
 import io.airlift.compress.zstd.fse.FseCompressionTable;
-import io.airlift.compress.zstd.fse.compress.FiniteStateEntropyForCompress;
+import io.airlift.compress.zstd.fse.FiniteStateEntropyForCompress;
 import io.airlift.compress.zstd.io.HeaderDataOutDecorator;
 import io.airlift.compress.zstd.Out;
 import io.airlift.compress.zstd.io.RandomAccess;

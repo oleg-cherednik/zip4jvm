@@ -1,4 +1,4 @@
-package io.airlift.compress.zstd.fse.decompress;
+package io.airlift.compress.zstd.fse;
 
 import io.airlift.compress.zstd.In;
 import lombok.RequiredArgsConstructor;

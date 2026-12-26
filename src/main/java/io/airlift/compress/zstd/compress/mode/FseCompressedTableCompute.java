@@ -2,7 +2,7 @@ package io.airlift.compress.zstd.compress.mode;
 
 import io.airlift.compress.zstd.In;
 import io.airlift.compress.zstd.compress.TableSet;
-import io.airlift.compress.zstd.fse.decompress.FseTableForDecompressReader;
+import io.airlift.compress.zstd.fse.FseTableForDecompressReader;
 import lombok.RequiredArgsConstructor;
 
 import static io.airlift.compress.zstd.model.Constants.DEFAULT_MAX_OFFSET_CODE_SYMBOL;

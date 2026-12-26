@@ -11,10 +11,9 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package io.airlift.compress.zstd.fse.decompress;
+package io.airlift.compress.zstd.fse;
 
 import io.airlift.compress.zstd.In;
-import io.airlift.compress.zstd.fse.FseCompressionTable;
 import io.airlift.compress.zstd.huffman.HuffmanConst;
 import io.airlift.compress.zstd.huffman.Table;
 import lombok.RequiredArgsConstructor;
@@ -32,8 +31,7 @@ public class FseTableForDecompressReader {
     private final Table table;
 
     public FseTableForDecompressReader(int logSize, int maxTableLog) {
-        this.maxTableLog = maxTableLog;
-        table = new Table(logSize);
+        this(maxTableLog, new Table(logSize));
     }
 
     // 4.1.1. FSE Table Description

@@ -11,7 +11,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package io.airlift.compress.zstd.fse.decompress;
+package io.airlift.compress.zstd.fse;
 
 import io.airlift.compress.zstd.In;
 import io.airlift.compress.zstd.Out;

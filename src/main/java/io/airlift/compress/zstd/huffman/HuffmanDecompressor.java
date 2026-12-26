@@ -15,8 +15,8 @@ package io.airlift.compress.zstd.huffman;
 
 import io.airlift.compress.zstd.In;
 import io.airlift.compress.zstd.Out;
-import io.airlift.compress.zstd.fse.decompress.FiniteStateEntropyForDecompress;
-import io.airlift.compress.zstd.fse.decompress.FseTableForDecompressReader;
+import io.airlift.compress.zstd.fse.FiniteStateEntropyForDecompress;
+import io.airlift.compress.zstd.fse.FseTableForDecompressReader;
 import io.airlift.compress.zstd.io.BackwardIn;
 import io.airlift.compress.zstd.io.BitBackwardWindow;
 import io.airlift.compress.zstd.io.BoundInDecorator;
