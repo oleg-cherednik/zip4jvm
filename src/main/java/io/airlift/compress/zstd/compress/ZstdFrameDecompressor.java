@@ -326,16 +326,6 @@ public class ZstdFrameDecompressor implements AutoCloseable {
             while (sequenceCount > 0) {
                 sequenceCount--;
 
-                // refill the 64-bit container; after this at least 57 (64 - 7) bits are available
-                sequenceReader.load();
-
-                // more bits were consumed than the bitstream contains: this is only acceptable after the last
-                // sequence, otherwise the stream is corrupted
-                if (sequenceReader.isOverflow()) {
-                    verify(sequenceCount == 0, "Not all sequences were consumed");
-                    break;
-                }
-
                 // current FSE states give the codes (symbols) of the sequence
                 // https://www.rfc-editor.org/rfc/rfc8878.html#section-3.1.1.3.2.1.1
                 int literalsLengthCode = curTs.literalsLength.symbol[literalsLengthState];
@@ -406,15 +396,6 @@ public class ZstdFrameDecompressor implements AutoCloseable {
                 int matchLength = MATCH_LENGTH_BASE[matchLengthCode];
                 if (matchLengthCode > 31) {
                     matchLength += sequenceReader.readBitsAsInt(matchLengthBits);
-                }
-
-                // not a part of the spec: reload the bit container if there could be not enough bits left for the
-                // Literals_Length bits (up to 16) and the state updates below (up to 9 + 9 + 8 bits). After a reload
-                // at least 64 - 7 bits are available, and 16 + 26 < 57. Offset + Match_Length bits read above are at
-                // most 28 + 16 = 44 < 57, so they always fit. The same as in the reference implementation.
-                int totalBits = literalsLengthBits + matchLengthBits + offsetCode;
-                if (totalBits > 64 - 7 - (LITERAL_LENGTH_TABLE_LOG + MATCH_LENGTH_TABLE_LOG + OFFSET_TABLE_LOG)) {
-                    sequenceReader.load();
                 }
 
                 // Literals_Length = Baseline + readNBits(Number_of_Bits); codes 0-15 have no additional bits (Table 16)

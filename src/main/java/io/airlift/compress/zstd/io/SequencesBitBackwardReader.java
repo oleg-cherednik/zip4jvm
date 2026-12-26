@@ -64,31 +64,6 @@ public class SequencesBitBackwardReader {
         return (int) value;
     }
 
-    @Getter
-    private boolean overflow;
-
-    public void load() {
-        overflow = false;
-
-        if (bitsConsumed > 64) {
-            overflow = true;
-            return;
-        }
-
-        // offs is right before the loaded window, i.e. on the next byte to load
-        if (in.getOffs() < 0) {
-            return;
-        }
-
-        // shift in a new byte for each fully consumed one, until the stream start is reached
-        int bytes = bitsConsumed / 8;
-
-        for (; bytes > 0 && in.getOffs() >= 0; bytes--) {
-            bits = (bits << 8) | in.getByte();
-            bitsConsumed -= 8;
-        }
-    }
-
     protected void loadRequiredBits(int requiredBits) {
         if (requiredBits <= loadedAvailableBits())
             return;
