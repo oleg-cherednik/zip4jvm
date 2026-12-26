@@ -26,10 +26,6 @@ public class SequencesBitBackwardReader {
         bitsConsumed -= highestBit((int) bits) + 1;
     }
 
-    public int availableBits() {
-        return in.available() * 8 + loadedAvailableBits();
-    }
-
     public int loadedAvailableBits() {
         return Long.SIZE - bitsConsumed;
     }
@@ -38,9 +34,10 @@ public class SequencesBitBackwardReader {
         num = Math.min(Math.max(0, num), Integer.SIZE);
         loadRequiredBits(num);
 
-        long value = (bits << bitsConsumed) >>> 1 >>> (Long.SIZE - num - 1);
-        bitsConsumed += num;
-        return (int) value;
+        num = Math.min(loadedAvailableBits(), num);
+        int value = num == 0 ? 0 : (int) ((bits << bitsConsumed) >>> (Long.SIZE - num));
+        bitsConsumed += Math.min(loadedAvailableBits(), num);
+        return value;
     }
 
     protected void loadRequiredBits(int requiredBits) {
