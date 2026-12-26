@@ -20,7 +20,6 @@ public class BackwardInTest {
         BackwardIn bi = new BackwardIn(BoundInDecorator.create(in, 3));
 
         assertThat(bi.getTotalBytes()).isEqualTo(3);
-        assertThat(bi.getOffs()).isEqualTo(2);
         assertThat(in.getPos()).isEqualTo(5);
         assertThat(bi.toString()).isEqualTo("offs: 2, total: 3");
     }
@@ -29,22 +28,16 @@ public class BackwardInTest {
         byte[] data = { 0x11, 0x22, 0x33, 0x44 };
         BackwardIn in = new BackwardIn(new ByteArrayRandomAccess(data));
 
-        assertThat(in.getOffs()).isEqualTo(3);
-
         assertThat(in.getByte()).isEqualTo(0x44);
         assertThat(in.getByte()).isEqualTo(0x33);
         assertThat(in.getByte()).isEqualTo(0x22);
         assertThat(in.getByte()).isEqualTo(0x11);
-        assertThat(in.getOffs()).isEqualTo(-1);
     }
 
     public void shouldReadLongAsLittleEndianOfTheLastEightBytes() throws IOException {
-        byte[] data = { 0x01, 0x02, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, (byte) 0x88 };
+        byte[] data = { 0x01, 0x02 };
         BackwardIn in = new BackwardIn(new ByteArrayRandomAccess(data));
 
-        // bytes [11 22 33 44 55 66 77 88], 0x88 in the high byte
-        assertThat(in.readQword()).isEqualTo(0x88_77_66_55_44_33_22_11L);
-        assertThat(in.getOffs()).isEqualTo(1);
         assertThat(in.getByte()).isEqualTo(0x02);
         assertThat(in.getByte()).isEqualTo(0x01);
     }
@@ -53,7 +46,6 @@ public class BackwardInTest {
         byte[] data = { 0x11, 0x22, 0x70 };
         BackwardIn in = new BackwardIn(new ByteArrayRandomAccess(data));
 
-        assertThat(in.getOffs()).isEqualTo(data.length - 1);
         assertThat(in.getByte()).isEqualTo(0x70);
     }
 

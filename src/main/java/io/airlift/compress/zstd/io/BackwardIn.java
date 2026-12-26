@@ -20,7 +20,6 @@ import org.apache.commons.io.IOUtils;
 import java.io.IOException;
 
 import static io.airlift.compress.zstd.model.Constants.SIZE_OF_BYTE;
-import static io.airlift.compress.zstd.model.Constants.SIZE_OF_QWORD;
 
 /**
  * Copies a forward range from an {@link In} and reads it from the last byte back toward the first. Huffman
@@ -72,21 +71,6 @@ public class BackwardIn {
         int res = buf[offs] & 0xFF;
         offs -= SIZE_OF_BYTE;
         return res;
-    }
-
-    /**
-     * Reads eight bytes from the cursor toward the start of the range and returns them as a little-endian
-     * {@code long}. Bytes are shifted in from the low end, so the first byte read, the one nearest the end of
-     * the range, becomes the high byte. The memory order {@code 11 22 33 44 55 66 77 88} yields
-     * {@code 0x8877665544332211}.
-     */
-    public long readQword() {
-        long val = 0;
-
-        for (int i = 0; i < SIZE_OF_QWORD; i++)
-            val = (val << 8) | getByte();
-
-        return val;
     }
 
     // ---------- Object ----------
