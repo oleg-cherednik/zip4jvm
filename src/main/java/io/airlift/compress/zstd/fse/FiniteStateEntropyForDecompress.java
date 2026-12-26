@@ -36,33 +36,49 @@ public class FiniteStateEntropyForDecompress {
         int state1 = ls.readBitsAsInt(table.logSize);
         int state2 = ls.readBitsAsInt(table.logSize);
 
+        System.out.println("---- stage 1 ----");
+
         while (ls.inAvailable() > 0) {
             state1 = decompressState(ls, out, state1);
             state2 = decompressState(ls, out, state2);
             ls.load();
         }
 
-        while (ls.availableBits() >= 0) {
-            out.writeByte(table.symbol[state1]);
-            int numBits1 = table.numberOfBits[state1];
+        System.out.println("---- stage 2 ----");
+        System.out.printf("%d - %d (%d)\n", state1, state2, ls.availableBits());
+
+        out.writeByte(table.symbol[state1]);
+        out.writeByte(table.symbol[state2]);
+
+        int numBits1 = 0;
+        int numBits2 = 0;
+
+        while (ls.availableBits() >= 0 && (ls.availableBits() >= numBits1 || ls.availableBits() >= numBits2)) {
+            System.out.printf("%d - %d (%d)\n", state1, state2, ls.availableBits());
+//            out.writeByte(table.symbol[state1]);
+            numBits1 = table.numberOfBits[state1];
 
             if (ls.availableBits() >= numBits1) {
                 state1 = table.newState[state1] + ls.readBitsAsInt(numBits1);
+                out.writeByte(table.symbol[state1]);
             } else {
-                out.writeByte(table.symbol[state2]);
-                break;
+//                out.writeByte(table.symbol[state2]);
+//                break;
             }
 
-            out.writeByte(table.symbol[state2]);
-            int numBits2 = table.numberOfBits[state2];
+//            out.writeByte(table.symbol[state2]);
+            numBits2 = table.numberOfBits[state2];
 
             if (ls.availableBits() >= numBits2) {
                 state2 = table.newState[state2] + ls.readBitsAsInt(numBits2);
+                out.writeByte(table.symbol[state2]);
             } else {
-                out.writeByte(table.symbol[state1]);
-                break;
+//                out.writeByte(table.symbol[state1]);
+//                break;
             }
         }
+
+        System.out.println("---- end ----");
     }
 
     private int decompressState(LocalBitBackwardIn ls, Out out, int state) {
