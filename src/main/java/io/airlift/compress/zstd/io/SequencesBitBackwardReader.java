@@ -38,6 +38,15 @@ public class SequencesBitBackwardReader {
         }
     }
 
+    private long readTail(int totalBytes) {
+        long bits = 0;
+
+        for (int i = 0; i < totalBytes; i++)
+            bits = (bits << 8) | in.getByte();
+
+        return bits;
+    }
+
     public int availableBits() {
         return in.available() * 8 + loadedAvailableBits();
     }
@@ -46,33 +55,28 @@ public class SequencesBitBackwardReader {
         return Long.SIZE - bitsConsumed;
     }
 
-    public int peekBitsAsInt(int num) {
+    public int readBitsAsInt(int num) {
         num = Math.min(Math.max(0, num), Integer.SIZE);
         loadRequiredBits(num);
 
         long value = (bits << bitsConsumed) >>> 1 >>> (Long.SIZE - num - 1);
         bitsConsumed += num;
-        return (int)value;
+        return (int) value;
     }
 
     @Getter
     private boolean overflow;
-    @Getter
-    private boolean done;
 
     public void load() {
         overflow = false;
-        done = false;
 
         if (bitsConsumed > 64) {
             overflow = true;
-            done = true;
             return;
         }
 
         // offs is right before the loaded window, i.e. on the next byte to load
         if (in.getOffs() < 0) {
-            done = true;
             return;
         }
 
@@ -83,17 +87,6 @@ public class SequencesBitBackwardReader {
             bits = (bits << 8) | in.getByte();
             bitsConsumed -= 8;
         }
-
-        done = bytes > 0;
-    }
-
-    private long readTail(int totalBytes) {
-        long bits = 0;
-
-        for (int i = 0; i < totalBytes; i++)
-            bits = (bits << 8) | in.getByte();
-
-        return bits;
     }
 
     protected void loadRequiredBits(int requiredBits) {
