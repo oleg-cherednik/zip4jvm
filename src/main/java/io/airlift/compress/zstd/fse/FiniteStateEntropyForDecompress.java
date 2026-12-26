@@ -37,7 +37,7 @@ public class FiniteStateEntropyForDecompress {
         int state1 = ls.readBitsAsInt(table.logSize);
         int state2 = ls.readBitsAsInt(table.logSize);
 
-        while (true) {
+        do {
             int numberOfBits;
 
             out.writeByte(table.symbol[state1]);
@@ -58,9 +58,7 @@ public class FiniteStateEntropyForDecompress {
 
             ls.load();
 
-            if (ls.done)
-                break;
-        }
+        } while (!ls.done);
 
         while (true) {
             out.writeByte(table.symbol[state1]);
@@ -87,6 +85,7 @@ public class FiniteStateEntropyForDecompress {
         }
     }
 
+    // TODO looks same as BitBackwardWindow
     private static final class LocalStream {
 
         private final BackwardIn in;
@@ -103,6 +102,14 @@ public class FiniteStateEntropyForDecompress {
         private void init() {
             bits = readHead();
             bitsConsumed = getBitsConsumed();
+        }
+
+        public int availableBits() {
+            return in.available() * 8 + loadedAvailableBits();
+        }
+
+        public int loadedAvailableBits() {
+            return Long.SIZE - bitsConsumed;
         }
 
         private long readHead() {
@@ -124,8 +131,17 @@ public class FiniteStateEntropyForDecompress {
         }
 
         public int readBitsAsInt(int num) {
+            loadRequiredBits(num);
             long value = (bits << bitsConsumed) >>> 1 >>> (Long.SIZE - num - 1);
             bitsConsumed += num;
+
+            long mask = 0x0;
+
+            for (int i = 0; i < loadedAvailableBits(); i++)
+                mask = mask << 1 | 0x1;
+
+            bits &= mask;
+
             return (int) value;
         }
 
@@ -158,6 +174,22 @@ public class FiniteStateEntropyForDecompress {
             }
 
             done = bytes > 0;
+        }
+
+        protected void loadRequiredBits(int requiredBits) {
+            if (requiredBits <= loadedAvailableBits())
+                return;
+
+            int bytesToRead = (int) Math.ceil((requiredBits - loadedAvailableBits()) / 8.0);
+
+            for (int i = 0; i < bytesToRead; i++) {
+                if (in.available() <= 0)
+                    break;
+
+                int b = in.getByte();
+                bits = (bits << 8) | b;
+                bitsConsumed -= 8;
+            }
         }
 
     }
