@@ -35,13 +35,19 @@ public class FiniteStateEntropyForDecompress {
         int state1 = ls.readBitsAsInt(table.logSize);
         int state2 = ls.readBitsAsInt(table.logSize);
 
+        System.out.printf("state: %d - %d\n", state1, state2);
+
         while (ls.inAvailable() > 0) {
+            System.out.println("--- 1 ---");
+            System.out.printf("state: %d - %d\n", state1, state2);
             state1 = decompressState(ls, out, state1);
             state2 = decompressState(ls, out, state2);
             ls.load();
         }
 
         while (ls.availableBits() >= 0) {
+            System.out.println("--- 2 ---");
+            System.out.printf("state: %d - %d\n", state1, state2);
             state1 = decompressState(ls, out, state1);
 
             if (ls.availableBits() < 0) {
@@ -50,12 +56,16 @@ public class FiniteStateEntropyForDecompress {
             }
 
             state2 = decompressState(ls, out, state2);
+            System.out.printf("state: %d - %d\n", state1, state2);
 
             if (ls.availableBits() < 0) {
                 out.writeByte(table.symbol[state1]);
                 break;
             }
         }
+
+
+        System.out.println("------------------------------------------------------------");
     }
 
     private int decompressState(LocalBitBackwardIn ls, Out out, int state) {
