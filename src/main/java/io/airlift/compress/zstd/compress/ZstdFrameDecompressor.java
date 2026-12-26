@@ -14,11 +14,6 @@
 package io.airlift.compress.zstd.compress;
 
 import io.airlift.compress.zstd.In;
-import io.airlift.compress.zstd.compress.mode.FseCompressedTableCompute;
-import io.airlift.compress.zstd.compress.mode.PredefinedTableCompute;
-import io.airlift.compress.zstd.compress.mode.RepeatTableCompute;
-import io.airlift.compress.zstd.compress.mode.RleTableCompute;
-import io.airlift.compress.zstd.compress.mode.TableCompute;
 import io.airlift.compress.zstd.huffman.HuffmanDecompressor;
 import io.airlift.compress.zstd.huffman.Table;
 import io.airlift.compress.zstd.io.BackwardIn;
@@ -68,7 +63,7 @@ public class ZstdFrameDecompressor implements AutoCloseable {
             0xFFFD, 0x1FFFD, 0x3FFFD, 0x7FFFD, 0xFFFFD, 0x1FFFFD, 0x3FFFFD, 0x7FFFFD,
             0xFFFFFD, 0x1FFFFFD, 0x3FFFFFD, 0x7FFFFFD, 0xFFFFFFD };
 
-    private static final Table DEFAULT_LITERALS_LENGTH_TABLE = new Table(
+    public static final Table DEFAULT_LITERALS_LENGTH_TABLE = new Table(
             6,
             new int[] {
                     0, 16, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 32, 0, 0, 0, 0, 32, 0, 0, 32, 0, 32, 0, 32, 0,
@@ -83,7 +78,7 @@ public class ZstdFrameDecompressor implements AutoCloseable {
                     5, 5, 5, 5, 5, 4, 4, 5, 6, 6, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5,
                     6, 5, 5, 5, 5, 5, 5, 6, 6, 6, 6 });
 
-    private static final Table DEFAULT_OFFSET_CODES_TABLE = new Table(
+    public static final Table DEFAULT_OFFSET_CODES_TABLE = new Table(
             5,
             new int[] { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 16, 0, 0, 0, 0, 16, 0, 0, 0, 16, 0, 0, 0, 0, 0, 0,
                     0 },
@@ -92,7 +87,7 @@ public class ZstdFrameDecompressor implements AutoCloseable {
             new byte[] { 5, 4, 5, 5, 5, 5, 4, 5, 5, 5, 5, 4, 5, 5, 5, 4, 5, 5, 5, 5, 4, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5,
                     5 });
 
-    private static final Table DEFAULT_MATCH_LENGTH_TABLE = new Table(
+    public static final Table DEFAULT_MATCH_LENGTH_TABLE = new Table(
             6,
             new int[] {
                     0, 0, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 16, 0, 32, 0, 32, 0, 0, 0, 0, 0,
@@ -304,13 +299,12 @@ public class ZstdFrameDecompressor implements AutoCloseable {
             // FSE_Compressed_Mode reads the distribution table:
             // https://www.rfc-editor.org/rfc/rfc8878.html#section-4.1.1
 
-
-            getTableCompute(sequenceHeader.getLiteralsLengthCompressionMode(), inputLimit)
-                    .computeLiteralsTable(in, ts, curTs);
-            getTableCompute(sequenceHeader.getOffsetCompressionMode(), inputLimit)
-                    .computeOffsetsTable(in, ts, curTs);
-            getTableCompute(sequenceHeader.getMatchLengthCompressionMode(), inputLimit)
-                    .computeMatchLengthTable(in, ts, curTs);
+            sequenceHeader.getLiteralsLengthCompressionMode().getTableCompute(inputLimit)
+                          .computeLiteralsTable(in, ts, curTs);
+            sequenceHeader.getOffsetCompressionMode().getTableCompute(inputLimit)
+                          .computeOffsetsTable(in, ts, curTs);
+            sequenceHeader.getMatchLengthCompressionMode().getTableCompute(inputLimit)
+                          .computeMatchLengthTable(in, ts, curTs);
 
             // bitStream: it is read backward, i.e. from the last byte of the block towards the tables. The last byte
             // contains the padding: up to 7 zero bits followed by a single 1 bit that must be skipped.
@@ -484,20 +478,6 @@ public class ZstdFrameDecompressor implements AutoCloseable {
         verify(curOutOffs + lastLiteralsLength <= outputLimit, "Input is corrupted");
         System.arraycopy(literalsBase, literalsAddress, windowBuf, curOutOffs, lastLiteralsLength);
         slideWindow.setPos(curOutOffs + lastLiteralsLength);
-    }
-
-    private static TableCompute getTableCompute(SequenceHeader.CompressionMode compressionMode, long inputLimit) {
-        if (compressionMode == SequenceHeader.CompressionMode.RLE)
-            return new RleTableCompute();
-        if (compressionMode == SequenceHeader.CompressionMode.PREDEFINED)
-            return new PredefinedTableCompute(DEFAULT_LITERALS_LENGTH_TABLE,
-                                              DEFAULT_OFFSET_CODES_TABLE,
-                                              DEFAULT_MATCH_LENGTH_TABLE);
-        if (compressionMode == SequenceHeader.CompressionMode.REPEAT)
-            return new RepeatTableCompute();
-        if (compressionMode == SequenceHeader.CompressionMode.FSE_COMPRESSED)
-            return new FseCompressedTableCompute(inputLimit);
-        throw new RuntimeException();
     }
 
     // ---------- Closeable ----------

@@ -2,10 +2,19 @@ package io.airlift.compress.zstd.seq;
 
 import io.airlift.compress.zstd.In;
 import io.airlift.compress.zstd.Out;
+import io.airlift.compress.zstd.compress.mode.FseCompressedTableCompute;
+import io.airlift.compress.zstd.compress.mode.PredefinedTableCompute;
+import io.airlift.compress.zstd.compress.mode.RepeatTableCompute;
+import io.airlift.compress.zstd.compress.mode.RleTableCompute;
+import io.airlift.compress.zstd.compress.mode.TableCompute;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.Setter;
+
+import static io.airlift.compress.zstd.compress.ZstdFrameDecompressor.DEFAULT_LITERALS_LENGTH_TABLE;
+import static io.airlift.compress.zstd.compress.ZstdFrameDecompressor.DEFAULT_MATCH_LENGTH_TABLE;
+import static io.airlift.compress.zstd.compress.ZstdFrameDecompressor.DEFAULT_OFFSET_CODES_TABLE;
 
 /**
  * see: 3.1.1.3.2.1.
@@ -92,12 +101,24 @@ public class SequenceHeader {
          * A predefined FSE (see Section 4.1) distribution table is used,
          * as defined in Section 3.1.1.3.2.2. No distribution table will be present.
          */
-        PREDEFINED(0),
+        PREDEFINED(0) {
+            @Override
+            public TableCompute getTableCompute(long inputLimit) {
+                return new PredefinedTableCompute(DEFAULT_LITERALS_LENGTH_TABLE,
+                                                  DEFAULT_OFFSET_CODES_TABLE,
+                                                  DEFAULT_MATCH_LENGTH_TABLE);
+            }
+        },
         /**
          * The table description consists of a single byte, which contains the
          * symbol's value. This symbol will be used for all sequences.
          */
-        RLE(1),
+        RLE(1) {
+            @Override
+            public TableCompute getTableCompute(long inputLimit) {
+                return new RleTableCompute();
+            }
+        },
         /**
          * Standard FSE compression. A distribution table will be present.
          * The format of this distribution table is described in Section 4.1.1.
@@ -107,7 +128,12 @@ public class SequenceHeader {
          * is present; RLE_Mode should be used instead (although any other mode
          * will work).
          */
-        FSE_COMPRESSED(2),
+        FSE_COMPRESSED(2) {
+            @Override
+            public TableCompute getTableCompute(long inputLimit) {
+                return new FseCompressedTableCompute(inputLimit);
+            }
+        },
         /**
          * The table used in the previous Compressed_Block with
          * Number_Of_Sequences > 0 will be used again, or if this is the first
@@ -119,7 +145,12 @@ public class SequenceHeader {
          * table in the frame (or dictionary; see Section 5) to repeat, this
          * should be treated as corruption.
          */
-        REPEAT(3);
+        REPEAT(3) {
+            @Override
+            public TableCompute getTableCompute(long inputLimit) {
+                return new RepeatTableCompute();
+            }
+        };
 
         private final int id;
 
@@ -130,6 +161,8 @@ public class SequenceHeader {
 
             throw new EnumConstantNotPresentException(CompressionMode.class, String.valueOf(id));
         }
+
+        public abstract TableCompute getTableCompute(long inputLimit);
 
     }
 
