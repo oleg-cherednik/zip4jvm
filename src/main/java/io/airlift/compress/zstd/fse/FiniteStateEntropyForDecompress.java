@@ -18,6 +18,7 @@ import io.airlift.compress.zstd.Out;
 import io.airlift.compress.zstd.huffman.Table;
 import io.airlift.compress.zstd.io.BackwardIn;
 import lombok.RequiredArgsConstructor;
+import org.apache.commons.io.IOUtils;
 
 import java.io.IOException;
 
@@ -47,18 +48,21 @@ public class FiniteStateEntropyForDecompress {
 
         while (ls.availableBits() >= 0) {
             System.out.println("--- 2 ---");
-            System.out.printf("state: %d - %d\n", state1, state2);
+
+            int numBits1 = table.numberOfBits[state1];
+            System.out.printf("state: %d - %d - %d\n", state1, state2, numBits1);
             state1 = decompressState(ls, out, state1);
 
-            if (ls.availableBits() < 0) {
+            if (state1 == IOUtils.EOF) {
                 out.writeByte(table.symbol[state2]);
                 break;
             }
 
+            int numBits2 = table.numberOfBits[state2];
             state2 = decompressState(ls, out, state2);
-            System.out.printf("state: %d - %d\n", state1, state2);
+            System.out.printf("state: %d - %d - %d\n", state1, state2, numBits2);
 
-            if (ls.availableBits() < 0) {
+            if (state2 == IOUtils.EOF) {
                 out.writeByte(table.symbol[state1]);
                 break;
             }
@@ -72,7 +76,7 @@ public class FiniteStateEntropyForDecompress {
         System.out.printf("decompressState: ab=%d, ia=%d\n", ls.availableBits(), ls.inAvailable());
         out.writeByte(table.symbol[state]);
         int numBits = table.numberOfBits[state];
-        return table.newState[state] + ls.readBitsAsInt(numBits);
+        return ls.availableBits() >= numBits ? table.newState[state] + ls.readBitsAsInt(numBits) : IOUtils.EOF;
     }
 
     // TODO looks same as BitBackwardWindow
@@ -109,6 +113,12 @@ public class FiniteStateEntropyForDecompress {
 
         public int readBitsAsInt(int num) {
             loadRequiredBits(num);
+
+            if (availableBits() < num) {
+                int a = 0;
+                a++;
+            }
+
             long value = (bits << bitsConsumed) >>> 1 >>> (Long.SIZE - num - 1);
             bitsConsumed += num;
 
