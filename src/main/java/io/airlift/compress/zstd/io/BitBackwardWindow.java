@@ -1,5 +1,7 @@
 package io.airlift.compress.zstd.io;
 
+import lombok.RequiredArgsConstructor;
+
 import static io.airlift.compress.zstd.model.Util.highestBit;
 
 /**
@@ -9,6 +11,7 @@ import static io.airlift.compress.zstd.model.Util.highestBit;
  * @author Oleg Cherednik
  * @since 26.09.2026
  */
+@RequiredArgsConstructor
 public class BitBackwardWindow {
 
     protected final BackwardIn in;
@@ -22,21 +25,7 @@ public class BitBackwardWindow {
 
     /** Number of high bits of {@link #bits} that hold no payload. */
     protected int bitsConsumed = Long.SIZE;
-
-    /**
-     * Loads the last byte from {@code in} and skips the end mark.
-     *
-     * @param in byte source positioned on the last byte of the range
-     */
-    public BitBackwardWindow(BackwardIn in) {
-        this.in = in;
-        init();
-    }
-
-    private void init() {
-        bits = in.getByte();
-        bitsConsumed -= highestBit((int) bits) + 1;
-    }
+    private boolean firstByte = true;
 
     /**
      * Retrieves total available bits.
@@ -80,7 +69,9 @@ public class BitBackwardWindow {
         for (int i = 0; i < bytesToRead && in.available() > 0; i++) {
             int b = in.getByte();
             bits = (bits << 8) | b;
-            bitsConsumed -= 8;
+            // TODO think about - this looks like business logic
+            bitsConsumed -= firstByte ? highestBit((int) bits) + 1 : 8;
+            firstByte = false;
         }
     }
 

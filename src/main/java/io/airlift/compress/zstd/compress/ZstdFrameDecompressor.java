@@ -308,15 +308,15 @@ public class ZstdFrameDecompressor implements AutoCloseable {
             // https://www.rfc-editor.org/rfc/rfc8878.html#section-3.1.1.3.2.1.2
             // https://www.rfc-editor.org/rfc/rfc8878.html#section-4.1
             BackwardIn bi = new BackwardIn(BoundInDecorator.create(in, (int) (inputLimit - in.getPos())));
-            BitBackwardWindow sequenceReader = new BitBackwardWindow(bi);
-            verify(sequenceReader.readBitsAsInt(1) == 1, "SequenceREader stream highest bit should be 1");
+            BitBackwardWindow bbw = new BitBackwardWindow(bi);
+            verify(bbw.readBitsAsInt(1) == 1, "SequenceREader stream highest bit should be 1");
 
             // initial FSE states, each uses Accuracy_Log bits of its table, in order:
             // Literals_Length_State, Offset_State, Match_Length_State
             // https://www.rfc-editor.org/rfc/rfc8878.html#section-3.1.1.3.2.1.2
-            int literalsLengthState = sequenceReader.readBitsAsInt(curTs.literalsLength.logSize);
-            int offsetCodesState = sequenceReader.readBitsAsInt(curTs.offsetCodes.logSize);
-            int matchLengthState = sequenceReader.readBitsAsInt(curTs.matchLength.logSize);
+            int literalsLengthState = bbw.readBitsAsInt(curTs.literalsLength.logSize);
+            int offsetCodesState = bbw.readBitsAsInt(curTs.offsetCodes.logSize);
+            int matchLengthState = bbw.readBitsAsInt(curTs.matchLength.logSize);
             int sequenceCount = sequenceHeader.getSequenceCount();
 
             // sequences are decoded in order from first to last, Number_of_Sequences times
@@ -347,7 +347,7 @@ public class ZstdFrameDecompressor implements AutoCloseable {
                 // https://www.rfc-editor.org/rfc/rfc8878.html#section-3.1.1.3.2.1.1
                 int offset = OFFSET_CODES_BASE[offsetCode];
                 if (offsetCode > 0) {
-                    offset += sequenceReader.readBitsAsInt(offsetCode);
+                    offset += bbw.readBitsAsInt(offsetCode);
                 }
 
                 // Repeat Offsets; prevOffs = {Repeated_Offset1, Repeated_Offset2, Repeated_Offset3}
@@ -393,14 +393,14 @@ public class ZstdFrameDecompressor implements AutoCloseable {
                 // https://www.rfc-editor.org/rfc/rfc8878.html#section-3.1.1.3.2.1.1
                 int matchLength = MATCH_LENGTH_BASE[matchLengthCode];
                 if (matchLengthCode > 31) {
-                    matchLength += sequenceReader.readBitsAsInt(matchLengthBits);
+                    matchLength += bbw.readBitsAsInt(matchLengthBits);
                 }
 
                 // Literals_Length = Baseline + readNBits(Number_of_Bits); codes 0-15 have no additional bits (Table 16)
                 // https://www.rfc-editor.org/rfc/rfc8878.html#section-3.1.1.3.2.1.1
                 int literalsLength = LITERALS_LENGTH_BASE[literalsLengthCode];
                 if (literalsLengthCode > 15) {
-                    literalsLength += sequenceReader.readBitsAsInt(literalsLengthBits);
+                    literalsLength += bbw.readBitsAsInt(literalsLengthBits);
                 }
 
                 // update FSE states in order: Literals_Length_State, Match_Length_State, Offset_State
@@ -414,15 +414,15 @@ public class ZstdFrameDecompressor implements AutoCloseable {
 
                 numberOfBits = curTs.literalsLength.numberOfBits[literalsLengthState];
                 literalsLengthState = curTs.literalsLength.newState[literalsLengthState]
-                        + sequenceReader.readBitsAsInt(numberOfBits); // <= 9 bits
+                        + bbw.readBitsAsInt(numberOfBits); // <= 9 bits
 
                 numberOfBits = curTs.matchLength.numberOfBits[matchLengthState];
                 matchLengthState = curTs.matchLength.newState[matchLengthState]
-                        + sequenceReader.readBitsAsInt(numberOfBits); // <= 9 bits
+                        + bbw.readBitsAsInt(numberOfBits); // <= 9 bits
 
                 numberOfBits = curTs.offsetCodes.numberOfBits[offsetCodesState];
                 offsetCodesState = curTs.offsetCodes.newState[offsetCodesState]
-                        + sequenceReader.readBitsAsInt(numberOfBits); // <= 8 bits
+                        + bbw.readBitsAsInt(numberOfBits); // <= 8 bits
 
                 // Sequence Execution: (literals_length, offset, match_length)
                 // 1. copy literals_length bytes from the decoded literals to the output
