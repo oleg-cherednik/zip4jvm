@@ -34,27 +34,27 @@ public class FiniteStateEntropyForDecompress {
     public void decompress(In in, Out out) throws IOException {
         LocalStream ls = new LocalStream(in);
 
-        int state1 = (int) ls.getBitsAsLong(table.logSize);
-        int state2 = (int) ls.getBitsAsLong(table.logSize);
+        int state1 = ls.readBitsAsInt(table.logSize);
+        int state2 = ls.readBitsAsInt(table.logSize);
 
         while (true) {
             int numberOfBits;
 
             out.writeByte(table.symbol[state1]);
             numberOfBits = table.numberOfBits[state1];
-            state1 = (int) (table.newState[state1] + ls.getBitsAsLong(numberOfBits));
+            state1 = table.newState[state1] + ls.readBitsAsInt(numberOfBits);
 
             out.writeByte(table.symbol[state2]);
             numberOfBits = table.numberOfBits[state2];
-            state2 = (int) (table.newState[state2] + ls.getBitsAsLong(numberOfBits));
+            state2 = table.newState[state2] + ls.readBitsAsInt(numberOfBits);
 
             out.writeByte(table.symbol[state1]);
             numberOfBits = table.numberOfBits[state1];
-            state1 = (int) (table.newState[state1] + ls.getBitsAsLong(numberOfBits));
+            state1 = table.newState[state1] + ls.readBitsAsInt(numberOfBits);
 
             out.writeByte(table.symbol[state2]);
             numberOfBits = table.numberOfBits[state2];
-            state2 = (int) (table.newState[state2] + ls.getBitsAsLong(numberOfBits));
+            state2 = table.newState[state2] + ls.readBitsAsInt(numberOfBits);
 
             ls.load();
 
@@ -65,7 +65,7 @@ public class FiniteStateEntropyForDecompress {
         while (true) {
             out.writeByte(table.symbol[state1]);
             int numberOfBits = table.numberOfBits[state1];
-            state1 = (int) (table.newState[state1] + ls.getBitsAsLong(numberOfBits));
+            state1 = table.newState[state1] + ls.readBitsAsInt(numberOfBits);
 
             ls.load();
 
@@ -76,7 +76,7 @@ public class FiniteStateEntropyForDecompress {
 
             out.writeByte(table.symbol[state2]);
             int numberOfBits1 = table.numberOfBits[state2];
-            state2 = (int) (table.newState[state2] + ls.getBitsAsLong(numberOfBits1));
+            state2 = table.newState[state2] + ls.readBitsAsInt(numberOfBits1);
 
             ls.load();
 
@@ -123,10 +123,10 @@ public class FiniteStateEntropyForDecompress {
             return SIZE_OF_QWORD - highestBit(lastByte) + padding * 8;
         }
 
-        public long getBitsAsLong(int num) {
+        public int readBitsAsInt(int num) {
             long value = (bits << bitsConsumed) >>> 1 >>> (Long.SIZE - num - 1);
             bitsConsumed += num;
-            return value;
+            return (int) value;
         }
 
         @Getter
