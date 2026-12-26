@@ -106,19 +106,12 @@ public class FiniteStateEntropyForDecompress {
         }
 
         public void load() {
-            if (bitsConsumed <= 64) {
-                // offs is right before the loaded window, i.e. on the next byte to load
-                if (in.available() <= 0) {
-                    return;
-                }
+            int bytesToRead = bitsConsumed / 8;
 
-                // shift in a new byte for each fully consumed one, until the stream start is reached
-                int bytes = bitsConsumed / 8;
-
-                for (; bytes > 0 && in.available() > 0; bytes--) {
-                    bits = (bits << 8) | in.getByte();
-                    bitsConsumed -= 8;
-                }
+            for (int i = 0; i < bytesToRead && in.available() > 0; i++) {
+                int b = in.getByte();
+                bits = (bits << 8) | b;
+                bitsConsumed -= 8;
             }
         }
 
