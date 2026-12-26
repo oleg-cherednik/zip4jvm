@@ -36,7 +36,7 @@ public class FiniteStateEntropyForDecompress {
         int state1 = ls.readBitsAsInt(table.logSize);
         int state2 = ls.readBitsAsInt(table.logSize);
 
-        while (!ls.done) {
+        while (ls.inAvailable() > 0) {
             state1 = decompressState(ls, out, state1);
             state2 = decompressState(ls, out, state2);
             state1 = decompressState(ls, out, state1);
@@ -88,6 +88,10 @@ public class FiniteStateEntropyForDecompress {
             bitsConsumed -= highestBit((int) bits);// + 1;
         }
 
+        public int inAvailable() {
+            return in.available();
+        }
+
         public int availableBits() {
             return in.available() * 8 + loadedAvailableBits();
         }
@@ -105,33 +109,26 @@ public class FiniteStateEntropyForDecompress {
 
         @Getter
         private boolean overflow;
-        private boolean done;
 
         public void load() {
-            overflow = false;
-            done = false;
-
-            if (bitsConsumed > 64) {
+            if (bitsConsumed > 64)
                 overflow = true;
-                done = true;
-                return;
+            else {
+                overflow = false;
+
+                // offs is right before the loaded window, i.e. on the next byte to load
+                if (in.available() <= 0) {
+                    return;
+                }
+
+                // shift in a new byte for each fully consumed one, until the stream start is reached
+                int bytes = bitsConsumed / 8;
+
+                for (; bytes > 0 && in.available() > 0; bytes--) {
+                    bits = (bits << 8) | in.getByte();
+                    bitsConsumed -= 8;
+                }
             }
-
-            // offs is right before the loaded window, i.e. on the next byte to load
-            if (in.getOffs() < 0) {
-                done = true;
-                return;
-            }
-
-            // shift in a new byte for each fully consumed one, until the stream start is reached
-            int bytes = bitsConsumed / 8;
-
-            for (; bytes > 0 && in.getOffs() >= 0; bytes--) {
-                bits = (bits << 8) | in.getByte();
-                bitsConsumed -= 8;
-            }
-
-            done = bytes > 0;
         }
 
         protected void loadRequiredBits(int requiredBits) {
