@@ -36,49 +36,38 @@ public class FiniteStateEntropyForDecompress {
         int state1 = ls.readBitsAsInt(table.logSize);
         int state2 = ls.readBitsAsInt(table.logSize);
 
-        System.out.printf("state: %d - %d\n", state1, state2);
-
         while (ls.inAvailable() > 0) {
-            System.out.println("--- 1 ---");
-            System.out.printf("state: %d - %d\n", state1, state2);
             state1 = decompressState(ls, out, state1);
             state2 = decompressState(ls, out, state2);
             ls.load();
         }
 
         while (ls.availableBits() >= 0) {
-            System.out.println("--- 2 ---");
-
             out.writeByte(table.symbol[state1]);
-            state1 = decompressState2(ls, state1);
+            int numBits1 = table.numberOfBits[state1];
 
-            if (state1 == IOUtils.EOF) {
+            if (ls.availableBits() >= numBits1) {
+                state1 = table.newState[state1] + ls.readBitsAsInt(numBits1);
+            } else {
                 out.writeByte(table.symbol[state2]);
                 break;
             }
 
             out.writeByte(table.symbol[state2]);
-            state2 = decompressState2(ls, state2);
+            int numBits2 = table.numberOfBits[state2];
 
-            if (state2 == IOUtils.EOF) {
+            if (ls.availableBits() >= numBits2) {
+                state2 = table.newState[state2] + ls.readBitsAsInt(numBits2);
+            } else {
                 out.writeByte(table.symbol[state1]);
                 break;
             }
         }
-
-
-        System.out.println("------------------------------------------------------------");
     }
 
     private int decompressState(LocalBitBackwardIn ls, Out out, int state) {
         System.out.printf("decompressState: ab=%d, ia=%d\n", ls.availableBits(), ls.inAvailable());
         out.writeByte(table.symbol[state]);
-        int numBits = table.numberOfBits[state];
-        return ls.availableBits() >= numBits ? table.newState[state] + ls.readBitsAsInt(numBits) : IOUtils.EOF;
-    }
-
-    private int decompressState2(LocalBitBackwardIn ls, int state) {
-        System.out.printf("decompressState: ab=%d, ia=%d\n", ls.availableBits(), ls.inAvailable());
         int numBits = table.numberOfBits[state];
         return ls.availableBits() >= numBits ? table.newState[state] + ls.readBitsAsInt(numBits) : IOUtils.EOF;
     }
