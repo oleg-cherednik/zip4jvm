@@ -89,32 +89,18 @@ public class FiniteStateEntropyForDecompress {
         }
 
         public int readBitsAsInt(int num) {
-            num = Math.min(num, Integer.SIZE);
+            num = Math.min(Math.max(0, num), Integer.SIZE);
             loadRequiredBits(num);
 
             num = Math.min(loadedAvailableBits(), num);
 
-            long value = (bits << bitsConsumed) >>> 1 >>> (Long.SIZE - num - 1);
+            if (num == 0)
+                return 0;
+
+            int value = (int) ((bits << bitsConsumed) >>> (Long.SIZE - num));
             bitsConsumed += num;
-
-            if(num == 0) {
-                long v = (bits << bitsConsumed) >>> (Long.SIZE - num);
-                int a = 0;
-                a++;
-            }
-
-            return (int) value;
+            return value;
         }
-
-        /*
-            public int peekBitsAsInt(int num) {
-        num = Math.min(num, Integer.SIZE);
-        loadRequiredBits(num);
-
-        num = Math.min(loadedAvailableBits(), num);
-        return (int) ((bits << bitsConsumed) >>> (Long.SIZE - num));
-    }
-         */
 
         private void loadRequiredBits(int requiredBits) {
             if (requiredBits <= loadedAvailableBits())
