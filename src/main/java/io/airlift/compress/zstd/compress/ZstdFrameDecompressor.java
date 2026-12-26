@@ -17,6 +17,7 @@ import io.airlift.compress.zstd.In;
 import io.airlift.compress.zstd.huffman.HuffmanDecompressor;
 import io.airlift.compress.zstd.huffman.Table;
 import io.airlift.compress.zstd.io.BackwardIn;
+import io.airlift.compress.zstd.io.BitBackwardWindow;
 import io.airlift.compress.zstd.io.BoundInDecorator;
 import io.airlift.compress.zstd.io.ByteArrayRandomAccess;
 import io.airlift.compress.zstd.io.SequencesBitBackwardReader;
@@ -311,7 +312,7 @@ public class ZstdFrameDecompressor implements AutoCloseable {
             // https://www.rfc-editor.org/rfc/rfc8878.html#section-3.1.1.3.2.1.2
             // https://www.rfc-editor.org/rfc/rfc8878.html#section-4.1
             BackwardIn bi = new BackwardIn(BoundInDecorator.create(in, (int) (inputLimit - in.getPos())));
-            SequencesBitBackwardReader sequenceReader = new SequencesBitBackwardReader(bi);
+            BitBackwardWindow sequenceReader = new BitBackwardWindow(bi);
             verify(sequenceReader.readBitsAsInt(1) == 1, "SequenceREader stream highest bit should be 1");
 
             // initial FSE states, each uses Accuracy_Log bits of its table, in order:
