@@ -139,7 +139,7 @@ public class HuffmanDecompressor {
     }
 
     public void decodeSingleStream(In in, Out out) throws IOException {
-        BackwardWindowDecorator bwd = new HuffmanDecompressor.BackwardWindowDecorator(in, tableLog);
+        BitBackwardWindowDecorator bwd = new BitBackwardWindowDecorator(in, tableLog);
 
         while (out.available() > 0) {
             bwd.decodeByte(out);
@@ -176,20 +176,20 @@ public class HuffmanDecompressor {
 
     private StreamData createStreamData(In in, int totalBytes, RandomAccess rao, int offs, int len) throws IOException {
         return new StreamData(
-                new HuffmanDecompressor.BackwardWindowDecorator(in, totalBytes, tableLog),
+                new BitBackwardWindowDecorator(in, totalBytes, tableLog),
                 rao.slice(offs, len));
     }
 
-    private final class BackwardWindowDecorator {
+    private final class BitBackwardWindowDecorator {
 
         private final BitBackwardWindow bbw;
         private final int windowSize;
 
-        public BackwardWindowDecorator(In in, int windowSize) throws IOException {
+        public BitBackwardWindowDecorator(In in, int windowSize) throws IOException {
             this(in, in.available(), windowSize);
         }
 
-        public BackwardWindowDecorator(In in, int totalBytes, int windowSize) throws IOException {
+        public BitBackwardWindowDecorator(In in, int totalBytes, int windowSize) throws IOException {
             bbw = new BitBackwardWindow(new BackwardIn(boundWhenNeeded(in, totalBytes)));
             this.windowSize = windowSize;
             verify(bbw.readBitsAsInt(1) == 1, "Huffman stream highest bit should be 1");
@@ -221,7 +221,7 @@ public class HuffmanDecompressor {
     @RequiredArgsConstructor
     private static final class StreamData {
 
-        private final BackwardWindowDecorator in;
+        private final BitBackwardWindowDecorator in;
         private final RandomAccess out;
 
         public boolean decodeByte() {
