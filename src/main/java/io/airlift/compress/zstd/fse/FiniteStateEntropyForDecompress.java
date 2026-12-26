@@ -48,7 +48,7 @@ public class FiniteStateEntropyForDecompress {
             state1 = decompressState(ls, out, state1);
             ls.load();
 
-            if (ls.isOverflow()) {
+            if (ls.availableBits() < 0) {
                 out.writeByte(table.symbol[state2]);
                 break;
             }
@@ -56,7 +56,7 @@ public class FiniteStateEntropyForDecompress {
             state2 = decompressState(ls, out, state2);
             ls.load();
 
-            if (ls.isOverflow()) {
+            if (ls.availableBits() < 0) {
                 out.writeByte(table.symbol[state1]);
                 break;
             }
@@ -143,6 +143,8 @@ public class FiniteStateEntropyForDecompress {
                 bits = (bits << 8) | b;
                 bitsConsumed -= 8;
             }
+
+            overflow = availableBits() <= 0;
         }
 
     }
