@@ -12,22 +12,23 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class PredefinedTableCompute implements TableCompute {
 
+    private final In in;
     private final Table literalsLength;
     private final Table offsetCodes;
     private final Table matchLength;
 
     @Override
-    public void computeLiteralsTable(In in, TableSet ts, TableSet curTs) {
+    public void computeLiteralsTable(TableSet ts, TableSet curTs) {
         curTs.literalsLength = literalsLength;
     }
 
     @Override
-    public void computeOffsetsTable(In in, TableSet ts, TableSet curTs) {
+    public void computeOffsetsTable(TableSet ts, TableSet curTs) {
         curTs.offsetCodes = offsetCodes;
     }
 
     @Override
-    public void computeMatchLengthTable(In in, TableSet ts, TableSet curTs) {
+    public void computeMatchLengthTable(TableSet ts, TableSet curTs) {
         curTs.matchLength = matchLength;
     }
 

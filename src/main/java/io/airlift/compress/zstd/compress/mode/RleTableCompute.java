@@ -16,8 +16,10 @@ import static io.airlift.compress.zstd.model.Util.verify;
 @RequiredArgsConstructor
 public class RleTableCompute implements TableCompute {
 
+    private final In in;
+
     @Override
-    public void computeLiteralsTable(In in, TableSet ts, TableSet curTs) {
+    public void computeLiteralsTable(TableSet ts, TableSet curTs) {
         int b = in.readByte();
         verify(b <= MAX_LITERALS_LENGTH_SYMBOL, "Value exceeds expected maximum value");
 
@@ -26,7 +28,7 @@ public class RleTableCompute implements TableCompute {
     }
 
     @Override
-    public void computeOffsetsTable(In in, TableSet ts, TableSet curTs) {
+    public void computeOffsetsTable(TableSet ts, TableSet curTs) {
         int value = in.readByte();
         verify(value <= DEFAULT_MAX_OFFSET_CODE_SYMBOL, "Value exceeds expected maximum value");
         ts.offsetCodes.init(value);
@@ -34,7 +36,7 @@ public class RleTableCompute implements TableCompute {
     }
 
     @Override
-    public void computeMatchLengthTable(In in, TableSet ts, TableSet curTs) {
+    public void computeMatchLengthTable(TableSet ts, TableSet curTs) {
         int value = in.readByte();
         verify(value <= MAX_MATCH_LENGTH_SYMBOL, "Value exceeds expected maximum value");
 

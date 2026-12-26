@@ -299,12 +299,12 @@ public class ZstdFrameDecompressor implements AutoCloseable {
             // FSE_Compressed_Mode reads the distribution table:
             // https://www.rfc-editor.org/rfc/rfc8878.html#section-4.1.1
 
-            sequenceHeader.getLiteralsLengthCompressionMode().getTableCompute(inputLimit)
-                          .computeLiteralsTable(in, ts, curTs);
-            sequenceHeader.getOffsetCompressionMode().getTableCompute(inputLimit)
-                          .computeOffsetsTable(in, ts, curTs);
-            sequenceHeader.getMatchLengthCompressionMode().getTableCompute(inputLimit)
-                          .computeMatchLengthTable(in, ts, curTs);
+            sequenceHeader.getLiteralsLengthCompressionMode().getTableCompute(in, inputLimit)
+                          .computeLiteralsTable(ts, curTs);
+            sequenceHeader.getOffsetCompressionMode().getTableCompute(in, inputLimit)
+                          .computeOffsetsTable(ts, curTs);
+            sequenceHeader.getMatchLengthCompressionMode().getTableCompute(in, inputLimit)
+                          .computeMatchLengthTable(ts, curTs);
 
             // bitStream: it is read backward, i.e. from the last byte of the block towards the tables. The last byte
             // contains the padding: up to 7 zero bits followed by a single 1 bit that must be skipped.

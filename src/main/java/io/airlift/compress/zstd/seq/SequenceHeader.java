@@ -103,8 +103,9 @@ public class SequenceHeader {
          */
         PREDEFINED(0) {
             @Override
-            public TableCompute getTableCompute(long inputLimit) {
-                return new PredefinedTableCompute(DEFAULT_LITERALS_LENGTH_TABLE,
+            public TableCompute getTableCompute(In in, long inputLimit) {
+                return new PredefinedTableCompute(in,
+                                                  DEFAULT_LITERALS_LENGTH_TABLE,
                                                   DEFAULT_OFFSET_CODES_TABLE,
                                                   DEFAULT_MATCH_LENGTH_TABLE);
             }
@@ -115,8 +116,8 @@ public class SequenceHeader {
          */
         RLE(1) {
             @Override
-            public TableCompute getTableCompute(long inputLimit) {
-                return new RleTableCompute();
+            public TableCompute getTableCompute(In in, long inputLimit) {
+                return new RleTableCompute(in);
             }
         },
         /**
@@ -130,8 +131,8 @@ public class SequenceHeader {
          */
         FSE_COMPRESSED(2) {
             @Override
-            public TableCompute getTableCompute(long inputLimit) {
-                return new FseCompressedTableCompute(inputLimit);
+            public TableCompute getTableCompute(In in, long inputLimit) {
+                return new FseCompressedTableCompute(in, inputLimit);
             }
         },
         /**
@@ -147,8 +148,8 @@ public class SequenceHeader {
          */
         REPEAT(3) {
             @Override
-            public TableCompute getTableCompute(long inputLimit) {
-                return new RepeatTableCompute();
+            public TableCompute getTableCompute(In in, long inputLimit) {
+                return new RepeatTableCompute(in);
             }
         };
 
@@ -162,7 +163,7 @@ public class SequenceHeader {
             throw new EnumConstantNotPresentException(CompressionMode.class, String.valueOf(id));
         }
 
-        public abstract TableCompute getTableCompute(long inputLimit);
+        public abstract TableCompute getTableCompute(In in, long inputLimit);
 
     }
 

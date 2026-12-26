@@ -13,18 +13,20 @@ import static io.airlift.compress.zstd.model.Util.verify;
 @RequiredArgsConstructor
 public class RepeatTableCompute implements TableCompute {
 
+    private final In in;
+
     @Override
-    public void computeLiteralsTable(In in, TableSet ts, TableSet curTs) {
+    public void computeLiteralsTable(TableSet ts, TableSet curTs) {
         verify(curTs.literalsLength != null, "Expected match length table to be present");
     }
 
     @Override
-    public void computeOffsetsTable(In in, TableSet ts, TableSet curTs) {
+    public void computeOffsetsTable(TableSet ts, TableSet curTs) {
         verify(curTs.offsetCodes != null, "Expected match length table to be present");
     }
 
     @Override
-    public void computeMatchLengthTable(In in, TableSet ts, TableSet curTs) {
+    public void computeMatchLengthTable(TableSet ts, TableSet curTs) {
         verify(curTs.matchLength != null, "Expected match length table to be present");
     }
 

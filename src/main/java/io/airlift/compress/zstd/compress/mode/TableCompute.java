@@ -9,10 +9,10 @@ import io.airlift.compress.zstd.compress.TableSet;
  */
 public interface TableCompute {
 
-    void computeLiteralsTable(In in, TableSet ts, TableSet curTs);
+    void computeLiteralsTable(TableSet ts, TableSet curTs);
 
-    void computeOffsetsTable(In in, TableSet ts, TableSet curTs);
+    void computeOffsetsTable(TableSet ts, TableSet curTs);
 
-    void computeMatchLengthTable(In in, TableSet ts, TableSet curTs);
+    void computeMatchLengthTable(TableSet ts, TableSet curTs);
 
 }
