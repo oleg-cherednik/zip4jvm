@@ -39,8 +39,6 @@ public class FiniteStateEntropyForDecompress {
         out.writeByte(table.symbol[state1]);
         out.writeByte(table.symbol[state2]);
 
-        System.out.println("---- stage 1 ----");
-
         while (ls.inAvailable() > 0) {
             int numBits1 = table.numberOfBits[state1];
 
@@ -59,17 +57,10 @@ public class FiniteStateEntropyForDecompress {
             ls.load();
         }
 
-        System.out.println("---- stage 2 ----");
-        System.out.printf("%d - %d (%d)\n", state1, state2, ls.availableBits());
-
-//        out.writeByte(table.symbol[state1]);
-//        out.writeByte(table.symbol[state2]);
-
         boolean done1 = false;
         boolean done2 = false;
 
         while (ls.availableBits() >= 0 && (!done1 || !done2)) {
-            System.out.printf("%d - %d (%d)\n", state1, state2, ls.availableBits());
             int numBits1 = table.numberOfBits[state1];
 
             if (ls.availableBits() >= numBits1) {
@@ -86,8 +77,6 @@ public class FiniteStateEntropyForDecompress {
             } else
                 done2 = true;
         }
-
-        System.out.println("---- end ----");
     }
 
     // TODO looks same as BitBackwardWindow
