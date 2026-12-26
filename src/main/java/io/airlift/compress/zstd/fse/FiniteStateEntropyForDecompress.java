@@ -17,7 +17,6 @@ import io.airlift.compress.zstd.In;
 import io.airlift.compress.zstd.Out;
 import io.airlift.compress.zstd.huffman.Table;
 import io.airlift.compress.zstd.io.BackwardIn;
-import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
 import java.io.IOException;
@@ -108,15 +107,8 @@ public class FiniteStateEntropyForDecompress {
             return (int) value;
         }
 
-        @Getter
-        private boolean overflow;
-
         public void load() {
-            if (bitsConsumed > 64)
-                overflow = true;
-            else {
-                overflow = false;
-
+            if (bitsConsumed <= 64) {
                 // offs is right before the loaded window, i.e. on the next byte to load
                 if (in.available() <= 0) {
                     return;
@@ -143,8 +135,6 @@ public class FiniteStateEntropyForDecompress {
                 bits = (bits << 8) | b;
                 bitsConsumed -= 8;
             }
-
-            overflow = availableBits() <= 0;
         }
 
     }
