@@ -65,7 +65,7 @@ public class BitBackwardWindow {
         return (int) ((bits << bitsConsumed) >>> (Long.SIZE - num));
     }
 
-    public int getBitsAsInt(int num) {
+    public int readBitsAsInt(int num) {
         int value = peekBitsAsInt(num);
         bitsConsumed += Math.min(loadedAvailableBits(), num);
 

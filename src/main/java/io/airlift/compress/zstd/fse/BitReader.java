@@ -31,22 +31,18 @@ final class BitReader {
     /** total number of bytes pulled out of {@link #in} so far */
     private int readBytes;
 
-    /** Next {@code count} bits, without consuming them. */
-    public int peek(int count) {
-        fetch(count);
-        return (int) (buf & ((1L << count) - 1));
+    /** Next {@code num} bits, without consuming them. */
+    public int peekBitsAsInt(int num) {
+        num = Math.min(num, Integer.SIZE);
+        loadRequiredBits(num);
+        return (int) (buf & ((1L << num) - 1));
     }
 
-    public void skip(int count) {
-        fetch(count);
-        buf >>>= count;
-        bufBits -= count;
-        readBits += count;
-    }
-
-    public int read(int count) {
-        int res = peek(count);
-        skip(count);
+    public int readBitsAsInt(int num) {
+        int res = peekBitsAsInt(num);
+        buf >>>= num;
+        bufBits -= num;
+        readBits += num;
         return res;
     }
 
@@ -55,8 +51,8 @@ final class BitReader {
         return readBits > totalBytes * 8;
     }
 
-    private void fetch(int count) {
-        while (bufBits < count) {
+    private void loadRequiredBits(int requiredBits) {
+        while (bufBits < requiredBits) {
             if (readBytes < totalBytes) {
                 buf |= (long) (in.readByte() & 0xFF) << bufBits;
                 readBytes++;

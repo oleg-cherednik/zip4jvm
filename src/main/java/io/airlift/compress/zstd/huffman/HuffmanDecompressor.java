@@ -194,7 +194,7 @@ public class HuffmanDecompressor {
         public BackwardWindowDecorator(In in, int totalBytes, int windowSize) throws IOException {
             bbw = new BitBackwardWindow(new BackwardIn(boundWhenNeeded(in, totalBytes)));
             this.windowSize = windowSize;
-            verify(bbw.getBitsAsInt(1) == 1, "Huffman stream highest bit should be 1");
+            verify(bbw.readBitsAsInt(1) == 1, "Huffman stream highest bit should be 1");
         }
 
         private In boundWhenNeeded(In in, int totalBytes) {
@@ -205,7 +205,7 @@ public class HuffmanDecompressor {
             if (bbw.availableBits() > 0) {
                 int value = matchWindow(bbw.peekBitsAsInt(windowSize), windowSize);
                 out.writeByte(symbols[value]);
-                bbw.getBitsAsInt(numbersOfBits[value]);
+                bbw.readBitsAsInt(numbersOfBits[value]);
             }
         }
 

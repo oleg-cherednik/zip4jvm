@@ -24,7 +24,7 @@ public class BitBackwardWindowTest {
         BitBackwardWindow bbw = new BitBackwardWindow(in);
 
         assertThat(bbw.availableBits()).isEqualTo(totalBits);
-        assertThat(bbw.getBitsAsInt(4)).isEqualTo(0b1101);
+        assertThat(bbw.readBitsAsInt(4)).isEqualTo(0b1101);
         assertThat(bbw.availableBits()).isEqualTo(totalBits - 4);
     }
 
@@ -43,23 +43,23 @@ public class BitBackwardWindowTest {
         assertThat(bbw.availableBits()).isEqualTo(totalBits);
         assertThat(bbw.peekBitsAsInt(4)).isEqualTo(0b1101);
         assertThat(bbw.availableBits()).isEqualTo(totalBits);
-        assertThat(bbw.getBitsAsInt(4)).isEqualTo(0b1101);
+        assertThat(bbw.readBitsAsInt(4)).isEqualTo(0b1101);
         assertThat(bbw.availableBits()).isEqualTo(totalBits - 4);
 
         assertThat(bbw.peekBitsAsInt(10)).isEqualTo(0b1001_101010);
         assertThat(bbw.availableBits()).isEqualTo(totalBits - 4);
-        assertThat(bbw.getBitsAsInt(10)).isEqualTo(0b1001_101010);
+        assertThat(bbw.readBitsAsInt(10)).isEqualTo(0b1001_101010);
         assertThat(bbw.availableBits()).isEqualTo(totalBits - 14);
 
         assertThat(bbw.peekBitsAsInt(17)).isEqualTo(0b11_10101010_1101010);
         assertThat(bbw.availableBits()).isEqualTo(totalBits - 14);
-        assertThat(bbw.getBitsAsInt(17)).isEqualTo(0b11_10101010_1101010);
+        assertThat(bbw.readBitsAsInt(17)).isEqualTo(0b11_10101010_1101010);
         assertThat(bbw.availableBits()).isEqualTo(totalBits - 31);
 
         // 1bit more to read
         assertThat(bbw.peekBitsAsInt(5)).isEqualTo(0b1);
         assertThat(bbw.availableBits()).isEqualTo(totalBits - 31);
-        assertThat(bbw.getBitsAsInt(5)).isEqualTo(0b1);
+        assertThat(bbw.readBitsAsInt(5)).isEqualTo(0b1);
         assertThat(bbw.availableBits()).isEqualTo(0);
     }
 
@@ -94,9 +94,9 @@ public class BitBackwardWindowTest {
         BackwardIn in = new BackwardIn(new ByteArrayRandomAccess(data));
         BitBackwardWindow bbw = new BitBackwardWindow(in);
 
-        assertThat(bbw.getBitsAsInt(3)).isEqualTo(0b110);
-        assertThat(bbw.getBitsAsInt(3)).isEqualTo(0b110);
-        assertThat(bbw.getBitsAsInt(2)).isEqualTo(0b1);
+        assertThat(bbw.readBitsAsInt(3)).isEqualTo(0b110);
+        assertThat(bbw.readBitsAsInt(3)).isEqualTo(0b110);
+        assertThat(bbw.readBitsAsInt(2)).isEqualTo(0b1);
     }
 
 }
