@@ -16,9 +16,9 @@
  */
 package ru.olegcherednik.zip4jvm.compress.zstd.fse;
 
-import ru.olegcherednik.zip4jvm.compress.zstd.model.Util;
-import ru.olegcherednik.zip4jvm.compress.zstd.io.BitMaskOutputStream;
 import ru.olegcherednik.zip4jvm.compress.zstd.huffman.HuffmanConst;
+import ru.olegcherednik.zip4jvm.compress.zstd.io.BitMaskOutputStream;
+import ru.olegcherednik.zip4jvm.compress.zstd.model.Util;
 
 public class FseCompressionTable {
 
@@ -86,8 +86,8 @@ public class FseCompressionTable {
         // Build table
         for (int i = 0; i < tableSize; i++) {
             byte symbol = table[i];
-            nextState[cumulative[symbol]++] = (short) (tableSize +
-                    i);  /* TableU16 : sorted by symbol order; gives next state value */
+            /* TableU16 : sorted by symbol order; gives next state value */
+            nextState[cumulative[symbol]++] = (short) (tableSize + i);
         }
 
         // Build symbol transformation table
@@ -148,8 +148,7 @@ public class FseCompressionTable {
                 symbols[position] = symbol;
                 do {
                     position = (position + step) & mask;
-                }
-                while (position > highThreshold);
+                } while (position > highThreshold);
             }
         }
         return position;

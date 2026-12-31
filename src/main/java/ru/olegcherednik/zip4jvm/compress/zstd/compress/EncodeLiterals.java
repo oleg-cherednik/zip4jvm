@@ -115,8 +115,8 @@ final class EncodeLiterals {
             serializedTableSize = writeTable(dataOut, newTable);
 
             // Check if using previous huffman table is beneficial
-            if (canReuse && prevTable.estimateCompressedSize(histogram.getCounts(), maxSymbol) <=
-                    serializedTableSize + newTable.estimateCompressedSize(histogram.getCounts(), maxSymbol)) {
+            if (canReuse && prevTable.estimateCompressedSize(histogram.getCounts(), maxSymbol)
+                    <= serializedTableSize + newTable.estimateCompressedSize(histogram.getCounts(), maxSymbol)) {
                 table = prevTable;
                 reuseTable = true;
                 serializedTableSize = 0;

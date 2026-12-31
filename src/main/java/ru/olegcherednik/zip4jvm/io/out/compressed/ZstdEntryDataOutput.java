@@ -16,15 +16,15 @@
  */
 package ru.olegcherednik.zip4jvm.io.out.compressed;
 
+import ru.olegcherednik.zip4jvm.compress.zstd.InputStreamToInAdapter;
+import ru.olegcherednik.zip4jvm.compress.zstd.ZstdCompressor;
+import ru.olegcherednik.zip4jvm.compress.zstd.io.ByteArrayRandomAccess;
+import ru.olegcherednik.zip4jvm.compress.zstd.io.RandomAccess;
 import ru.olegcherednik.zip4jvm.io.out.DataOutput;
 import ru.olegcherednik.zip4jvm.model.settings.CompressionLevelEnum;
 import ru.olegcherednik.zip4jvm.utils.ThreadLocalBuffer;
 import ru.olegcherednik.zip4jvm.utils.quitely.Quietly;
 
-import ru.olegcherednik.zip4jvm.compress.zstd.InputStreamToInAdapter;
-import ru.olegcherednik.zip4jvm.compress.zstd.ZstdCompressor;
-import ru.olegcherednik.zip4jvm.compress.zstd.io.ByteArrayRandomAccess;
-import ru.olegcherednik.zip4jvm.compress.zstd.io.RandomAccess;
 import org.apache.commons.io.IOUtils;
 
 import java.io.ByteArrayInputStream;
@@ -36,16 +36,10 @@ import java.io.ByteArrayOutputStream;
  */
 final class ZstdEntryDataOutput extends CompressedEntryDataOutput {
 
-    //    private final ZstdOutputStream zstd;
     private final ByteArrayOutputStream baos = new ByteArrayOutputStream();
 
     ZstdEntryDataOutput(DataOutput out, CompressionLevelEnum compressionLevel) {
         super(out);
-
-//        zstd = Quietly.doRuntime(() -> {
-//            int level = compressionLevel(compressionLevel);
-//            return new ZstdOutputStream(DataOutputOutputStream.createUnseasonable(out), level);
-//        });
     }
 
     // ---------- WriteBuffer ----------
@@ -53,7 +47,6 @@ final class ZstdEntryDataOutput extends CompressedEntryDataOutput {
     @Override
     public void write(int b) {
         baos.write(b);
-//        Quietly.doRuntime(() -> zstd.write(b));
     }
 
     // ---------- AutoCloseable ----------
@@ -78,22 +71,7 @@ final class ZstdEntryDataOutput extends CompressedEntryDataOutput {
             out.write(buf, 0, readNow);
         }
 
-//        Quietly.doRuntime(zstd::close);
         super.close();
     }
-
-    // ---------- static ----------
-
-//    private static int compressionLevel(CompressionLevelEnum compressionLevel) {
-//        if (compressionLevel == CompressionLevelEnum.SUPER_FAST)
-//            return 1;
-//        if (compressionLevel == CompressionLevelEnum.FAST)
-//            return 2;
-//        if (compressionLevel == CompressionLevelEnum.NORMAL)
-//            return 3;
-//        if (compressionLevel == CompressionLevelEnum.MAXIMUM)
-//            return 17;
-//        return 3;
-//    }
 
 }

@@ -16,9 +16,9 @@
  */
 package ru.olegcherednik.zip4jvm.compress.zstd.huffman;
 
+import ru.olegcherednik.zip4jvm.compress.zstd.Out;
 import ru.olegcherednik.zip4jvm.utils.BitUtils;
 
-import ru.olegcherednik.zip4jvm.compress.zstd.Out;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor

@@ -39,7 +39,9 @@ public class BitBackwardWindow {
      */
     protected long bits;
 
-    /** Number of high bits of {@link #bits} that hold no payload. */
+    /**
+     * Number of high bits of {@link #bits} that hold no payload.
+     */
     protected int bitsConsumed = Long.SIZE;
     protected boolean firstByte = true;
 

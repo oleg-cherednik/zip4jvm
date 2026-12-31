@@ -29,7 +29,7 @@ import java.io.IOException;
  * @since 06.12.2026
  */
 @RequiredArgsConstructor
-@SuppressWarnings("NewClassNamingConvention")
+@SuppressWarnings({ "NewClassNamingConvention", "checkstyle:AbbreviationAsWordInName" })
 public class XXHash64In implements In {
 
     private final In in;

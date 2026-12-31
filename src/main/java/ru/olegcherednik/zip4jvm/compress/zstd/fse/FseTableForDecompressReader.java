@@ -19,6 +19,7 @@ package ru.olegcherednik.zip4jvm.compress.zstd.fse;
 import ru.olegcherednik.zip4jvm.compress.zstd.In;
 import ru.olegcherednik.zip4jvm.compress.zstd.huffman.HuffmanConst;
 import ru.olegcherednik.zip4jvm.compress.zstd.huffman.Table;
+
 import lombok.RequiredArgsConstructor;
 
 import static ru.olegcherednik.zip4jvm.compress.zstd.model.Util.highestBit;

@@ -16,12 +16,11 @@
  */
 package ru.olegcherednik.zip4jvm.compress.zstd.fse;
 
-import ru.olegcherednik.zip4jvm.utils.BitUtils;
-
-import ru.olegcherednik.zip4jvm.compress.zstd.model.Util;
-import ru.olegcherednik.zip4jvm.compress.zstd.io.BitMaskOutputStream;
-import ru.olegcherednik.zip4jvm.compress.zstd.huffman.HuffmanConst;
 import ru.olegcherednik.zip4jvm.compress.zstd.Out;
+import ru.olegcherednik.zip4jvm.compress.zstd.huffman.HuffmanConst;
+import ru.olegcherednik.zip4jvm.compress.zstd.io.BitMaskOutputStream;
+import ru.olegcherednik.zip4jvm.compress.zstd.model.Util;
+import ru.olegcherednik.zip4jvm.utils.BitUtils;
 
 import static ru.olegcherednik.zip4jvm.compress.zstd.model.Util.checkArgument;
 
@@ -151,10 +150,10 @@ public class FiniteStateEntropyForCompress {
                                         int maxSymbol) {
         int distributed = 0;
 
-        int lowThreshold = total >>>
-                tableLog; // minimum count below which frequency in the normalized table is "too small" (~ < 1)
-        int lowOne = (total * 3) >>>
-                (tableLog + 1); // 1.5 * lowThreshold. If count in (lowThreshold, lowOne] => assign frequency 1
+        // minimum count below which frequency in the normalized table is "too small" (~ < 1)
+        int lowThreshold = total >>> tableLog;
+        // 1.5 * lowThreshold. If count in (lowThreshold, lowOne] => assign frequency 1
+        int lowOne = (total * 3) >>> (tableLog + 1);
 
         for (int i = 0; i <= maxSymbol; i++) {
             if (counts[i] == 0) {

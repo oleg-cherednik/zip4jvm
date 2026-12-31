@@ -16,10 +16,9 @@
  */
 package ru.olegcherednik.zip4jvm.io.in.compressed;
 
+import ru.olegcherednik.zip4jvm.compress.zstd.ZstdInputStream;
 import ru.olegcherednik.zip4jvm.io.in.DataInput;
 import ru.olegcherednik.zip4jvm.io.in.DataInputToInputStreamAdapter;
-
-import ru.olegcherednik.zip4jvm.compress.zstd.ZstdInputStream;
 
 import java.io.InputStream;
 

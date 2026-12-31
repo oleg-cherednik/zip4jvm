@@ -22,6 +22,7 @@ import ru.olegcherednik.zip4jvm.compress.zstd.io.BackwardIn;
 import ru.olegcherednik.zip4jvm.compress.zstd.io.BoundInDecorator;
 import ru.olegcherednik.zip4jvm.compress.zstd.io.HeaderDataOutDecorator;
 import ru.olegcherednik.zip4jvm.compress.zstd.io.RandomAccess;
+
 import lombok.RequiredArgsConstructor;
 
 import java.io.IOException;
@@ -30,6 +31,7 @@ import static ru.olegcherednik.zip4jvm.compress.zstd.model.Constants.SIZE_OF_BYT
 import static ru.olegcherednik.zip4jvm.compress.zstd.model.Constants.SIZE_OF_WORD;
 
 @RequiredArgsConstructor
+@SuppressWarnings("checkstyle:VariableDeclarationUsageDistance")
 public class HuffmanCompressor {
 
     private final In in;

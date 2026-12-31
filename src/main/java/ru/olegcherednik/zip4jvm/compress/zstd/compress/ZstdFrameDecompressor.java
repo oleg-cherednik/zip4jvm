@@ -28,6 +28,7 @@ import ru.olegcherednik.zip4jvm.compress.zstd.model.FrameHeader;
 import ru.olegcherednik.zip4jvm.compress.zstd.model.LiteralsSectionHeader;
 import ru.olegcherednik.zip4jvm.compress.zstd.model.SlideWindow;
 import ru.olegcherednik.zip4jvm.compress.zstd.seq.SequenceHeader;
+
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.io.IOUtils;
 
@@ -280,6 +281,7 @@ public class ZstdFrameDecompressor implements AutoCloseable {
      * @see <a href="https://www.rfc-editor.org/rfc/rfc8878.html#section-3.1.1.4">RFC 8878, 3.1.1.4. Sequence
      *         Execution</a>
      */
+    @SuppressWarnings({ "checkstyle:VariableDeclarationUsageDistance", "checkstyle:MethodLength" })
     private void decompressSequences(long inputLimit, SlideWindow slideWindow) throws IOException {
         final int outputLimit = slideWindow.getBlockOutputLimit();
         final byte[] windowBuf = slideWindow.getBuf();
@@ -469,6 +471,7 @@ public class ZstdFrameDecompressor implements AutoCloseable {
         in.close();
     }
 
+    @SuppressWarnings("checkstyle:VariableDeclarationUsageDistance")
     private void decodeCompressedLiteralsBlock(LiteralsSectionHeader.CompressedTreeless header) throws IOException {
         assert header.isCompressedBlock() || header.isTreelessBlock();
 

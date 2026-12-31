@@ -23,6 +23,7 @@ import ru.olegcherednik.zip4jvm.compress.zstd.model.Constants;
 import static ru.olegcherednik.zip4jvm.compress.zstd.model.Constants.SIZE_OF_DWORD;
 import static ru.olegcherednik.zip4jvm.compress.zstd.model.Constants.SIZE_OF_QWORD;
 
+@SuppressWarnings("checkstyle:VariableDeclarationUsageDistance")
 class DoubleFastBlockCompressor implements BlockCompressor {
 
     private static final int MIN_MATCH = 3;
@@ -32,13 +33,18 @@ class DoubleFastBlockCompressor implements BlockCompressor {
     // ---------- BlockCompressor ----------
 
     @Override
+    @SuppressWarnings("checkstyle:MethodLength")
     public int compressBlock(RandomAccess in, CompressionContext context) {
         int matchSearchLength = Math.max(context.parameters.getSearchLength(), 4);
 
-        // Offsets in hash tables are relative to baseAddress. Hash tables can be reused across calls to compressBlock as long as
-        // baseAddress is kept constant.
-        // We don't want to generate sequences that point before the current window limit, so we "filter" out all results from looking up in the hash tables
-        // beyond that point.
+        /*
+         * Offsets in hash tables are relative to baseAddress. Hash tables can
+         * be reused across calls to compressBlock as long as baseAddress is kept
+         * constant.
+         * We don't want to generate sequences that point before the current
+         * window limit, so we "filter" out all results from looking up in the
+         * hash tables beyond that point.
+         */
         final long windowBaseAddress = context.blockCompressionState.getWindowBaseOffs();
         final BlockCompressionState.Table longHashTable = context.blockCompressionState.getHashTable();
         final BlockCompressionState.Table shortHashTable = context.blockCompressionState.getChainTable();
@@ -89,17 +95,20 @@ class DoubleFastBlockCompressor implements BlockCompressor {
 
             if (offs0 > 0 && isDwordEqual(in, inOffs + 1 - offs0, inOffs + 1)) {
                 // found a repeated sequence of at least 4 bytes, separated by offs0
-                matchLength = count(in, inOffs + 1 + SIZE_OF_DWORD, inputEnd, inOffs + 1 + SIZE_OF_DWORD - offs0) +
-                        SIZE_OF_DWORD;
+                matchLength = count(in, inOffs + 1 + SIZE_OF_DWORD,
+                                    inputEnd, inOffs + 1 + SIZE_OF_DWORD - offs0) + SIZE_OF_DWORD;
                 inOffs++;
-                // NOTE: in offs is moved (literals are copied long-at-a-time, so it can be moved beyond inOffs + literalLength)
+                /*
+                 * NOTE: in offs is moved (literals are copied long-at-a-time,
+                 * so it can be moved beyond inOffs + literalLength)
+                 */
                 in.setOffs(anchor);
                 context.sequenceStore.storeSequence(in, inOffs - anchor, 0, matchLength - MIN_MATCH);
             } else {
                 // check prefix long match
                 if (longMatchAddress > windowBaseAddress && isQwordEqual(in, longMatchAddress, inOffs)) {
-                    matchLength = count(in, inOffs + SIZE_OF_QWORD, inputEnd, longMatchAddress + SIZE_OF_QWORD) +
-                            SIZE_OF_QWORD;
+                    matchLength = count(in, inOffs + SIZE_OF_QWORD, inputEnd,
+                                        longMatchAddress + SIZE_OF_QWORD) + SIZE_OF_QWORD;
                     offset = inOffs - longMatchAddress;
                     int extra = countBackward(in, inOffs, anchor, longMatchAddress, windowBaseAddress);
                     inOffs -= extra;
@@ -112,8 +121,8 @@ class DoubleFastBlockCompressor implements BlockCompressor {
                         longHashTable.set(nextOffsetHash, current + 1);
 
                         // check prefix long +1 match
-                        if (nextOffsetMatchAddress > windowBaseAddress &&
-                                isQwordEqual(in, nextOffsetMatchAddress, inOffs + 1)) {
+                        if (nextOffsetMatchAddress > windowBaseAddress
+                                && isQwordEqual(in, nextOffsetMatchAddress, inOffs + 1)) {
                             matchLength = count(in,
                                                 inOffs + 1 + SIZE_OF_QWORD,
                                                 inputEnd,
@@ -142,7 +151,10 @@ class DoubleFastBlockCompressor implements BlockCompressor {
                 offs1 = offs0;
                 offs0 = offset;
 
-                // NOTE: in offs is moved (literals are copied long-at-a-time, so it can be moved beyond inOffs + literalLength)
+                /*
+                 * NOTE: in offs is moved (literals are copied long-at-a-time,
+                 * so it can be moved beyond inOffs + literalLength)
+                 */
                 in.setOffs(anchor);
 
                 context.sequenceStore.storeSequence(in, inOffs - anchor, offset + REP_MOVE,
@@ -177,7 +189,10 @@ class DoubleFastBlockCompressor implements BlockCompressor {
                     shortHashTable.set(hash(in, shortHashTable.getBits(), matchSearchLength), inOffs);
                     longHashTable.set(hash8(in, inOffs, longHashTable.getBits()), inOffs);
 
-                    // NOTE: in offs is moved (literals are copied long-at-a-time, so it can be moved beyond inOffs + literalLength)
+                    /*
+                     * NOTE: in offs is moved (literals are copied long-at-a-time,
+                     * so it can be moved beyond inOffs + literalLength)
+                     */
                     in.setOffs(anchor);
                     context.sequenceStore.storeSequence(in, 0, 0, repetitionLength - MIN_MATCH);
 

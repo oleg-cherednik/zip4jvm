@@ -16,16 +16,15 @@
  */
 package ru.olegcherednik.zip4jvm.compress.zstd.huffman;
 
-import ru.olegcherednik.zip4jvm.utils.BitUtils;
-
+import ru.olegcherednik.zip4jvm.compress.zstd.Out;
+import ru.olegcherednik.zip4jvm.compress.zstd.fse.FiniteStateEntropyForCompress;
+import ru.olegcherednik.zip4jvm.compress.zstd.fse.FseCompressionTable;
+import ru.olegcherednik.zip4jvm.compress.zstd.io.BitMaskOutputStream;
+import ru.olegcherednik.zip4jvm.compress.zstd.io.HeaderDataOutDecorator;
+import ru.olegcherednik.zip4jvm.compress.zstd.io.RandomAccess;
 import ru.olegcherednik.zip4jvm.compress.zstd.model.Histogram;
 import ru.olegcherednik.zip4jvm.compress.zstd.model.Util;
-import ru.olegcherednik.zip4jvm.compress.zstd.io.BitMaskOutputStream;
-import ru.olegcherednik.zip4jvm.compress.zstd.fse.FseCompressionTable;
-import ru.olegcherednik.zip4jvm.compress.zstd.fse.FiniteStateEntropyForCompress;
-import ru.olegcherednik.zip4jvm.compress.zstd.io.HeaderDataOutDecorator;
-import ru.olegcherednik.zip4jvm.compress.zstd.Out;
-import ru.olegcherednik.zip4jvm.compress.zstd.io.RandomAccess;
+import ru.olegcherednik.zip4jvm.utils.BitUtils;
 
 import java.util.Arrays;
 
@@ -112,6 +111,7 @@ public final class HuffmanCompressionTable {
         this.maxNumberOfBits = maxNumberOfBits;
     }
 
+    @SuppressWarnings("checkstyle:VariableDeclarationUsageDistance")
     private static int buildTree(int[] counts, int maxSymbol, NodeTable nodeTable) {
         // populate the leaves of the node table from the histogram of counts
         // in descending order by count, ascending by symbol value.
@@ -145,10 +145,11 @@ public final class HuffmanCompressionTable {
         int currentLeaf = lastNonZero;
 
         // combine the two smallest leaves to create the first intermediate node
-        int currentNonLeaf = current;
         nodeTable.setCount(current, nodeTable.getCount(currentLeaf) + nodeTable.getCount(currentLeaf - 1));
         nodeTable.setParent(currentLeaf, current);
         nodeTable.setParent(currentLeaf - 1, current);
+
+        int currentNonLeaf = current;
         current++;
         currentLeaf -= 2;
 
@@ -219,17 +220,28 @@ public final class HuffmanCompressionTable {
         int size = hdod.saveAndGetDataSize();
 
         if (maxSymbol > 127 && size > 127) {
-            // This should never happen. Since weights are in the range [0, 12], they can be compressed optimally to ~3.7 bits per symbol for a uniform distribution.
-            // Since maxSymbol has to be <= MAX_SYMBOL (255), this is 119 bytes + FSE headers.
+            /*
+             * This should never happen. Since weights are in the range [0, 12],
+             * they can be compressed optimally to ~3.7 bits per symbol for a
+             * uniform distribution.
+             *
+             * Since maxSymbol has to be <= MAX_SYMBOL (255), this is 119 bytes
+             * + FSE headers.
+             */
             throw new AssertionError();
         }
 
         if (size != 0 && size != 1 && size < maxSymbol / 2) {
-            // Go with FSE only if:
-            //   - the weights are compressible
-            //   - the compressed size is better than what we'd get with the raw encoding below
-            //   - the compressed size is <= 127 bytes, which is the most that the encoding can hold for FSE-compressed weights (see RFC 8478 section 4.2.1.1). This is implied
-            //     by the maxSymbol / 2 check, since maxSymbol must be <= 255
+            /*
+             * Go with FSE only if:
+             *  - the weights are compressible
+             *  - the compressed size is better than what we'd get with the raw
+             *    encoding below
+             *  - the compressed size is <= 127 bytes, which is the most that
+             *    the encoding can hold for FSE-compressed weights (see RFC 8478
+             *    section 4.2.1.1). This is implied by the maxSymbol / 2 check,
+             *    since maxSymbol must be <= 255
+             */
             hdod.getOutForHeader().writeByte((byte) size);
             hdod.close();
         } else {
@@ -243,7 +255,8 @@ public final class HuffmanCompressionTable {
             hdod.reset();
             rao.writeByte((byte) (127 + entryCount));
 
-            workspace.weights[maxSymbol] = 0; // last weight is implicit, so set to 0 so that it doesn't get encoded below
+            // last weight is implicit, so set to 0 so that it doesn't get encoded below
+            workspace.weights[maxSymbol] = 0;
             for (int i = 0; i < entryCount; i += 2)
                 rao.writeByte((byte) ((workspace.weights[i] << 4) + workspace.weights[i + 1]));
         }
@@ -267,12 +280,12 @@ public final class HuffmanCompressionTable {
     }
 
     public int estimateCompressedSize(int[] counts, int maxSymbol) {
-        int numberOfBits = 0;
+        int numOfBits = 0;
 
         for (int symbol = 0, max = Math.min(maxSymbol, this.maxSymbol); symbol <= max; symbol++)
-            numberOfBits += this.numberOfBits[symbol] * counts[symbol];
+            numOfBits += this.numberOfBits[symbol] * counts[symbol];
 
-        return BitUtils.toBytes(numberOfBits);
+        return BitUtils.toBytes(numOfBits);
     }
 
     // http://fastcompression.blogspot.com/2015/07/huffman-revisited-part-3-depth-limited.html
@@ -302,7 +315,7 @@ public final class HuffmanCompressionTable {
         }
 
         // renormalize totalCost
-        totalCost >>>= (largestBits - maxNumberOfBits);  // note: totalCost is necessarily a multiple of baseCost
+        totalCost >>>= largestBits - maxNumberOfBits;  // note: totalCost is necessarily a multiple of baseCost
 
         // repay normalized cost
         int noSymbol = 0xF0F0F0F0;
@@ -337,32 +350,41 @@ public final class HuffmanCompressionTable {
                 }
             }
 
-            // only triggered when no more rank 1 symbol left => find closest one (note : there is necessarily at least one !)
-            // HUF_MAX_TABLELOG test just to please gcc 5+; but it should not be necessary
+            /*
+             * only triggered when no more rank 1 symbol left => find closest
+             * one (note : there is necessarily at least one !)
+             *
+             * HUF_MAX_TABLELOG test just to please gcc 5+; but it should not
+             * be necessary
+             */
             while ((numberOfBitsToDecrease <= HuffmanConst.MAX_TABLE_LOG)
                     && (rankLast[numberOfBitsToDecrease] == noSymbol)) {
                 numberOfBitsToDecrease++;
             }
             totalCost -= 1 << (numberOfBitsToDecrease - 1);
             if (rankLast[numberOfBitsToDecrease - 1] == noSymbol) {
-                rankLast[numberOfBitsToDecrease -
-                        1] = rankLast[numberOfBitsToDecrease];   // this rank is no longer empty
+                // this rank is no longer empty
+                rankLast[numberOfBitsToDecrease - 1] = rankLast[numberOfBitsToDecrease];
             }
             nodeTable.incNumberOfBits(rankLast[numberOfBitsToDecrease]);
-            if (rankLast[numberOfBitsToDecrease] == 0) {   /* special case, reached largest symbol */
+            /* special case, reached largest symbol */
+            if (rankLast[numberOfBitsToDecrease] == 0) {
                 rankLast[numberOfBitsToDecrease] = noSymbol;
             } else {
                 rankLast[numberOfBitsToDecrease]--;
-                if (nodeTable.getNumberOfBits(rankLast[numberOfBitsToDecrease]) !=
-                        maxNumberOfBits - numberOfBitsToDecrease) {
+                if (nodeTable.getNumberOfBits(rankLast[numberOfBitsToDecrease])
+                        != maxNumberOfBits - numberOfBitsToDecrease) {
                     rankLast[numberOfBitsToDecrease] = noSymbol;   // this rank is now empty
                 }
             }
         }
 
         while (totalCost < 0) {  // Sometimes, cost correction overshoot
-            if (rankLast[1] ==
-                    noSymbol) {  /* special case : no rank 1 symbol (using maxNumberOfBits-1); let's create one from largest rank 0 (using maxNumberOfBits) */
+            if (rankLast[1] == noSymbol) {
+                /*
+                 * special case : no rank 1 symbol (using maxNumberOfBits-1);
+                 * let's create one from largest rank 0 (using maxNumberOfBits)
+                 */
                 while (nodeTable.getNumberOfBits(n) == maxNumberOfBits) {
                     n--;
                 }

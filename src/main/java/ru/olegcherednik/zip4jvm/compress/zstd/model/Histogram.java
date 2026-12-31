@@ -17,6 +17,7 @@
 package ru.olegcherednik.zip4jvm.compress.zstd.model;
 
 import ru.olegcherednik.zip4jvm.compress.zstd.io.RandomAccess;
+
 import lombok.Getter;
 
 public class Histogram {

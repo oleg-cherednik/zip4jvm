@@ -26,6 +26,7 @@ import java.util.zip.Checksum;
  * Zstd {@code Content_Checksum} is the lower 32 bits of XXH64 with seed {@code 0}.
  */
 // forked from https://github.com/airlift/slice
+@SuppressWarnings({ "NewClassNamingConvention", "checkstyle:AbbreviationAsWordInName" })
 public final class XXHash64 implements Checksum {
 
     private static final long PRIME64_1 = 0x9E3779B185EBCA87L;

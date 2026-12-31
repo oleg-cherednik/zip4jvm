@@ -101,8 +101,6 @@ public class SequenceStore {
         for (int i = 0; i < literalLength; i++)
             literals.writeByte((byte) in.readByte());
 
-//        literalsBuf.copyMemory(in, literalLength);
-
         if (literalLength > 65535) {
             longLengthField = LongField.LITERAL;
             longLengthPosition = sequenceCount;

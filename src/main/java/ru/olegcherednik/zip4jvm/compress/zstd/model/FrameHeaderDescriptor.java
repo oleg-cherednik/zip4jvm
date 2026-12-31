@@ -16,10 +16,9 @@
  */
 package ru.olegcherednik.zip4jvm.compress.zstd.model;
 
-import ru.olegcherednik.zip4jvm.utils.BitUtils;
-
 import ru.olegcherednik.zip4jvm.compress.zstd.In;
 import ru.olegcherednik.zip4jvm.compress.zstd.Out;
+import ru.olegcherednik.zip4jvm.utils.BitUtils;
 
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;

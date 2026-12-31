@@ -26,6 +26,7 @@ import ru.olegcherednik.zip4jvm.compress.zstd.io.BoundInDecorator;
 import ru.olegcherednik.zip4jvm.compress.zstd.io.ByteArrayRandomAccess;
 import ru.olegcherednik.zip4jvm.compress.zstd.io.RandomAccess;
 import ru.olegcherednik.zip4jvm.compress.zstd.model.Util;
+
 import lombok.RequiredArgsConstructor;
 
 import java.io.IOException;
@@ -188,11 +189,11 @@ public class HuffmanDecompressor {
         private final BitBackwardWindow bbw;
         private final int windowSize;
 
-        public BitBackwardWindowDecorator(In in, int windowSize) throws IOException {
+        private BitBackwardWindowDecorator(In in, int windowSize) throws IOException {
             this(in, in.available(), windowSize);
         }
 
-        public BitBackwardWindowDecorator(In in, int totalBytes, int windowSize) throws IOException {
+        private BitBackwardWindowDecorator(In in, int totalBytes, int windowSize) throws IOException {
             bbw = new BitBackwardWindow(new BackwardIn(boundWhenNeeded(in, totalBytes)));
             this.windowSize = windowSize;
             verify(bbw.readBitsAsInt(1) == 1, "Huffman stream highest bit should be 1");

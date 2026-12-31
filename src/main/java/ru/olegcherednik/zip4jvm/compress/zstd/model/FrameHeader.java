@@ -18,6 +18,7 @@ package ru.olegcherednik.zip4jvm.compress.zstd.model;
 
 import ru.olegcherednik.zip4jvm.compress.zstd.In;
 import ru.olegcherednik.zip4jvm.compress.zstd.Out;
+
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -142,20 +143,12 @@ public class FrameHeader {
         public FrameHeader createWith(int windowSize, int contentSize) {
             FrameHeaderDescriptor frameHeaderDescriptor = createFrameHeaderDescriptor(windowSize, contentSize);
             WindowDescriptor windowDescriptor =
-                    frameHeaderDescriptor.isSingleSegmentFlag() ? null :
-                    new WindowDescriptor(windowSize);
+                    frameHeaderDescriptor.isSingleSegmentFlag() ? null : new WindowDescriptor(windowSize);
 
             FrameHeader frameHeader = new FrameHeader();
             frameHeader.setFrameHeaderDescriptor(frameHeaderDescriptor);
             frameHeader.setWindowDescriptor(windowDescriptor);
             frameHeader.setFrameContentSize(contentSize);
-
-//            frameHeader.encode(out);
-//
-//            writeFrameContentSize(out,
-//                                  frameHeader.getFrameHeaderDescriptor().isSingleSegmentFlag(),
-//                                  frameHeader.getFrameHeaderDescriptor().getFrameContentSizeFlag(),
-//                                  contentSize);
 
             return frameHeader;
         }

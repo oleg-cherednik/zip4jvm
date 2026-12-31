@@ -19,6 +19,7 @@ package ru.olegcherednik.zip4jvm.compress.zstd.compress;
 import ru.olegcherednik.zip4jvm.compress.zstd.huffman.HuffmanCompressionContext;
 import ru.olegcherednik.zip4jvm.compress.zstd.seq.SequenceEncodingContext;
 import ru.olegcherednik.zip4jvm.compress.zstd.seq.SequenceStore;
+
 import lombok.AllArgsConstructor;
 
 import static ru.olegcherednik.zip4jvm.compress.zstd.model.Constants.MAX_BLOCK_SIZE;

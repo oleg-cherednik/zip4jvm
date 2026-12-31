@@ -16,15 +16,15 @@
  */
 package ru.olegcherednik.zip4jvm.compress.zstd.seq;
 
-import ru.olegcherednik.zip4jvm.compress.zstd.model.Histogram;
-import ru.olegcherednik.zip4jvm.compress.zstd.io.BitMaskOutputStream;
+import ru.olegcherednik.zip4jvm.compress.zstd.Out;
 import ru.olegcherednik.zip4jvm.compress.zstd.compress.CompressionContext;
 import ru.olegcherednik.zip4jvm.compress.zstd.compress.CompressionParameters;
-import ru.olegcherednik.zip4jvm.compress.zstd.fse.FseCompressionTable;
 import ru.olegcherednik.zip4jvm.compress.zstd.fse.FiniteStateEntropyForCompress;
+import ru.olegcherednik.zip4jvm.compress.zstd.fse.FseCompressionTable;
+import ru.olegcherednik.zip4jvm.compress.zstd.io.BitMaskOutputStream;
 import ru.olegcherednik.zip4jvm.compress.zstd.io.HeaderDataOutDecorator;
-import ru.olegcherednik.zip4jvm.compress.zstd.Out;
 import ru.olegcherednik.zip4jvm.compress.zstd.io.RandomAccess;
+import ru.olegcherednik.zip4jvm.compress.zstd.model.Histogram;
 
 import static ru.olegcherednik.zip4jvm.compress.zstd.model.Constants.DEFAULT_MAX_OFFSET_CODE_SYMBOL;
 import static ru.olegcherednik.zip4jvm.compress.zstd.model.Constants.LITERALS_LENGTH_BITS;
@@ -37,7 +37,8 @@ import static ru.olegcherednik.zip4jvm.compress.zstd.model.Constants.MAX_OFFSET_
 import static ru.olegcherednik.zip4jvm.compress.zstd.model.Constants.OFFSET_TABLE_LOG;
 import static ru.olegcherednik.zip4jvm.compress.zstd.seq.SequenceEncodingContext.MAX_SEQUENCES;
 
-public class SequenceEncoder {
+@SuppressWarnings({ "checkstyle:VariableDeclarationUsageDistance", "FieldNamingConvention" })
+public final class SequenceEncoder {
 
     private static final int DEFAULT_LITERAL_LENGTH_NORMALIZED_COUNTS_LOG = 6;
     private static final short[] DEFAULT_LITERAL_LENGTH_NORMALIZED_COUNTS = { 4, 3, 2, 2, 2, 2, 2, 2,
@@ -169,7 +170,10 @@ public class SequenceEncoder {
         maxSymbol = histogram.findMaxSymbol(MAX_OFFSET_CODE_SYMBOL);
         largestCount = histogram.findLargestCount(maxSymbol);
 
-        // We can only use the basic table if max <= DEFAULT_MAX_OFFSET_CODE_SYMBOL, otherwise the offsets are too large .
+        /*
+         * We can only use the basic table if max <= DEFAULT_MAX_OFFSET_CODE_SYMBOL,
+         * otherwise the offsets are too large .
+         */
         boolean defaultAllowed = maxSymbol < DEFAULT_MAX_OFFSET_CODE_SYMBOL;
 
         // ---------- offsetCompressionMode ----------
@@ -277,8 +281,12 @@ public class SequenceEncoder {
         FiniteStateEntropyForCompress fse = new FiniteStateEntropyForCompress();
         int tableLog = fse.optimalTableLog(maxTableLog, sequenceCount, maxSymbol);
 
-        // this is a minor optimization. The last symbol is embedded in the initial FSE state, so it's not part of the bitstream. We can omit it from the
-        // statistics (but only if its count is > 1). This makes the statistics a tiny bit more accurate.
+        /*
+         * this is a minor optimization. The last symbol is embedded in the
+         * initial FSE state, so it's not part of the bitstream. We can omit it
+         * from the statistics (but only if its count is > 1). This makes the
+         * statistics a tiny bit more accurate.
+         */
         if (counts[codes[sequenceCount - 1]] > 1) {
             counts[codes[sequenceCount - 1]]--;
             sequenceCount--;
@@ -301,8 +309,8 @@ public class SequenceEncoder {
             // first symbols
             int matchLengthState = matchLengthTable.begin(sequences.matchLengthCodes[sequences.sequenceCount - 1]);
             int offsetState = offsetsTable.begin(sequences.offsetCodes[sequences.sequenceCount - 1]);
-            int literalLengthState = literalLengthTable.begin(sequences.literalLengthCodes[sequences.sequenceCount -
-                    1]);
+            int literalLengthState =
+                    literalLengthTable.begin(sequences.literalLengthCodes[sequences.sequenceCount - 1]);
 
             bos.addBits(sequences.literalLengths[sequences.sequenceCount - 1],
                         LITERALS_LENGTH_BITS[sequences.literalLengthCodes[sequences.sequenceCount - 1]]);
@@ -357,16 +365,17 @@ public class SequenceEncoder {
             return SequenceHeader.CompressionMode.RLE;
         }
 
-        if (strategy.ordinal() <
-                CompressionParameters.Strategy.LAZY.ordinal()) { // TODO: more robust check. Maybe encapsulate in strategy objects
+        // TODO: more robust check. Maybe encapsulate in strategy objects
+        if (strategy.ordinal() < CompressionParameters.Strategy.LAZY.ordinal()) {
             if (isDefaultTableAllowed) {
-                int factor = 10 - strategy.ordinal(); // TODO more robust. Move it to strategy
+                // TODO more robust. Move it to strategy
+                int factor = 10 - strategy.ordinal();
                 int baseLog = 3;
-                long minNumberOfSequences = ((1L << defaultNormalizedCountsLog) * factor) >>
-                        baseLog;  /* 28-36 for offset, 56-72 for lengths */
+                long minNumberOfSequences = ((1L << defaultNormalizedCountsLog) * factor)
+                        >> baseLog;  /* 28-36 for offset, 56-72 for lengths */
 
-                if ((sequenceCount < minNumberOfSequences) ||
-                        (largestCount < (sequenceCount >> (defaultNormalizedCountsLog - 1)))) {
+                if ((sequenceCount < minNumberOfSequences)
+                        || (largestCount < (sequenceCount >> (defaultNormalizedCountsLog - 1)))) {
                     /* The format allows default tables to be repeated, but it isn't useful.
                      * When using simple heuristics to select encoding type, we don't want
                      * to confuse these tables with dictionaries. When running more careful

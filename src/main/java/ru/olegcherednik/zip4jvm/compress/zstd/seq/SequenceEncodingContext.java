@@ -16,8 +16,8 @@
  */
 package ru.olegcherednik.zip4jvm.compress.zstd.seq;
 
-import ru.olegcherednik.zip4jvm.compress.zstd.model.Constants;
 import ru.olegcherednik.zip4jvm.compress.zstd.fse.FseCompressionTable;
+import ru.olegcherednik.zip4jvm.compress.zstd.model.Constants;
 
 import static ru.olegcherednik.zip4jvm.compress.zstd.model.Constants.MAX_LITERALS_LENGTH_SYMBOL;
 import static ru.olegcherednik.zip4jvm.compress.zstd.model.Constants.MAX_MATCH_LENGTH_SYMBOL;
