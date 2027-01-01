@@ -156,7 +156,7 @@ public class ExternalFileAttributes {
     }
 
     public void apply(Path path) {
-        boolean createdUnderPosix = data[2] != 0 || data[3] != 0;
+        boolean createdUnderPosix = data[2] != 0 || (data[3] & 0x01) != 0;
 
         if (osName.contains(WIN))
             windows.apply(path, posix.isReadOnly(), createdUnderPosix);
