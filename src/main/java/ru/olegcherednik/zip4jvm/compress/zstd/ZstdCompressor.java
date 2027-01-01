@@ -41,13 +41,4 @@ public class ZstdCompressor {
         new ZstdFrameCompressor(out, CompressionParameters.DEFAULT_COMPRESSION_LEVEL).compress(in);
     }
 
-    public void compress1(In in, Out out) throws IOException {
-        XXHash64In xxIn = new XXHash64In(in);
-        ZstdFrameCompressorNew frameCompressor =
-                new ZstdFrameCompressorNew(out, CompressionParameters.DEFAULT_COMPRESSION_LEVEL, xxIn.available());
-
-        frameCompressor.compress(xxIn);
-        frameCompressor.close(xxIn);
-    }
-
 }

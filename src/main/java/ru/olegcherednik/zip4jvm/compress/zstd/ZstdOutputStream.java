@@ -21,6 +21,7 @@ import ru.olegcherednik.zip4jvm.compress.zstd.compress.CompressionParameters;
 import ru.olegcherednik.zip4jvm.compress.zstd.compress.ZstdFrameCompressorNew;
 import ru.olegcherednik.zip4jvm.compress.zstd.io.ByteArrayRandomAccess;
 import ru.olegcherednik.zip4jvm.compress.zstd.io.RandomAccess;
+import ru.olegcherednik.zip4jvm.compress.zstd.io.SlideWindowByteArrayRandomAccessNew;
 import ru.olegcherednik.zip4jvm.compress.zstd.io.XXHash64In;
 
 import lombok.RequiredArgsConstructor;
@@ -60,8 +61,13 @@ public class ZstdOutputStream extends OutputStream {
 
         In in = new InputStreamToInAdapter(new ByteArrayInputStream(input));
         XXHash64In xxIn = new XXHash64In(in);
-        ZstdFrameCompressorNew frameCompressor =
-                new ZstdFrameCompressorNew(rao, CompressionParameters.DEFAULT_COMPRESSION_LEVEL, xxIn.available());
+
+        CompressionParameters parameters =
+                CompressionParameters.compute(CompressionParameters.DEFAULT_COMPRESSION_LEVEL, xxIn.available());
+        SlideWindowByteArrayRandomAccessNew rai =
+                new SlideWindowByteArrayRandomAccessNew(parameters.getWindowSize(), parameters.getBlockSize());
+
+        ZstdFrameCompressorNew frameCompressor = new ZstdFrameCompressorNew(rao, parameters, rai, xxIn.available());
 
         frameCompressor.compress(xxIn);
         frameCompressor.close(xxIn);
