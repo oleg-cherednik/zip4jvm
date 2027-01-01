@@ -75,7 +75,7 @@ public class ZstdInputStream extends InputStream {
 
         int off = slideWindow.getBlockStart() + offs;
         offs++;
-        return slideWindow.getBuf()[off] & 0xFF;
+        return slideWindow.readByte(off);
     }
 
     // ---------- AutoCloseable ----------

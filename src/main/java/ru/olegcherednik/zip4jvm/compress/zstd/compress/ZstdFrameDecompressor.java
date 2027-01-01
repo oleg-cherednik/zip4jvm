@@ -129,15 +129,15 @@ public class ZstdFrameDecompressor implements AutoCloseable {
             return IOUtils.EOF;
         }
 
+
         if (doInitFrame)
             initFrame(slideWindow);
 
         slideWindow.slide();
         slideWindow.markBlockStart();
         BlockHeader blockHeader = decodeDataBlock(slideWindow);
-        int decodedSize = slideWindow.getDecodedSize();
 
-        checksum.update(slideWindow.getBuf(), slideWindow.getBlockStart(), decodedSize);
+        slideWindow.updateChecksum(checksum);
 
         if (blockHeader.isLastBlock()) {
             if (frameHeader.isHasChecksum()) {
@@ -155,7 +155,7 @@ public class ZstdFrameDecompressor implements AutoCloseable {
             doInitFrame = true;
         }
 
-        return decodedSize;
+        return slideWindow.getDecodedSize();
     }
 
     private void initFrame(SlideWindow slideWindow) {
@@ -219,23 +219,19 @@ public class ZstdFrameDecompressor implements AutoCloseable {
     }
 
     private void decodeRawBlock(int blockSize, SlideWindow slideWindow) throws IOException {
-        int pos = slideWindow.getPos();
-        verify(pos + blockSize <= slideWindow.getBlockOutputLimit(), INPUT_CORRUPTED);
-
         // empty block (e.g. empty frame): read() returns EOF for zero length
         if (blockSize == 0)
             return;
 
-        int nowRead = in.read(slideWindow.getBuf(), pos, blockSize);
+        verify(blockSize <= slideWindow.available(), INPUT_CORRUPTED);
+
+        int nowRead = slideWindow.read(in, blockSize);
         verify(nowRead == blockSize, INPUT_CORRUPTED);
-        slideWindow.incPos(blockSize);
     }
 
     private void decodeRleBlock(int blockSize, SlideWindow slideWindow) {
-        int pos = slideWindow.getPos();
-        verify(pos + blockSize <= slideWindow.getBlockOutputLimit(), INPUT_CORRUPTED);
-        Arrays.fill(slideWindow.getBuf(), pos, pos + blockSize, (byte) in.readByte());
-        slideWindow.incPos(blockSize);
+        verify(blockSize <= slideWindow.available(), INPUT_CORRUPTED);
+        slideWindow.fill(in, blockSize);
     }
 
     private void decodeCompressedBlock(int blockSize, SlideWindow slideWindow) throws IOException {
@@ -290,7 +286,6 @@ public class ZstdFrameDecompressor implements AutoCloseable {
             "PMD.VariableDeclarationUsageDistance" })
     private void decompressSequences(long inputLimit, SlideWindow slideWindow) throws IOException {
         final int outputLimit = slideWindow.getBlockOutputLimit();
-        final byte[] windowBuf = slideWindow.getBuf();
 
         int curOutOffs = slideWindow.getPos();
         // current read position in the decoded literals (Literals_Section content)
@@ -454,7 +449,7 @@ public class ZstdFrameDecompressor implements AutoCloseable {
                 int matchAddress = literalOutputLimit - offset;
                 verify(offset > 0 && matchAddress >= 0, INPUT_CORRUPTED);
 
-                System.arraycopy(literalsBase, literalsAddress, windowBuf, curOutOffs, literalsLength);
+                slideWindow.write(literalsBase, literalsAddress, curOutOffs, literalsLength);
                 slideWindow.copyMatch(matchAddress, literalOutputLimit, matchLength);
 
                 curOutOffs = matchOutputLimit;
@@ -467,7 +462,7 @@ public class ZstdFrameDecompressor implements AutoCloseable {
         // https://www.rfc-editor.org/rfc/rfc8878.html#section-3.1.1.4
         int lastLiteralsLength = literalsLimit - literalsAddress;
         verify(curOutOffs + lastLiteralsLength <= outputLimit, INPUT_CORRUPTED);
-        System.arraycopy(literalsBase, literalsAddress, windowBuf, curOutOffs, lastLiteralsLength);
+        slideWindow.write(literalsBase, literalsAddress, curOutOffs, lastLiteralsLength);
         slideWindow.setPos(curOutOffs + lastLiteralsLength);
     }
 

@@ -16,9 +16,16 @@
  */
 package ru.olegcherednik.zip4jvm.compress.zstd.model;
 
+import ru.olegcherednik.zip4jvm.compress.zstd.In;
+
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
 import org.apache.commons.lang3.ArrayUtils;
+
+import java.io.IOException;
+import java.util.Arrays;
+import java.util.zip.Checksum;
 
 import static ru.olegcherednik.zip4jvm.compress.zstd.model.Constants.MAX_BLOCK_SIZE;
 
@@ -37,23 +44,19 @@ import static ru.olegcherednik.zip4jvm.compress.zstd.model.Constants.MAX_BLOCK_S
  *         Window_Descriptor</a>
  * @since 26.10.2026
  */
-public final class SlideWindow {
+@Getter
+public class SlideWindow {
 
-    @Getter
+    @Getter(AccessLevel.NONE)
     private byte[] buf = ArrayUtils.EMPTY_BYTE_ARRAY;
-    @Getter
     private int capacity;
     // next write position in buf
-    @Getter
     @Setter
     private int pos;
     private int windowSize;
     // Block_Maximum_Size = min(Window_Size, 128 KB)
     // https://www.rfc-editor.org/rfc/rfc8878.html#section-3.1.1.2.3
-    @Getter
     private int blockMaxSize;
-
-    @Getter
     private int blockStart;
 
     public void init(int windowSize, long contentSize) {
@@ -73,8 +76,10 @@ public final class SlideWindow {
         blockStart = 0;
     }
 
-    // when there is no room for the next block, only the last Window_Size bytes are kept (matches cannot refer
-    // further back)
+    /*
+     * when there is no room for the next block, only the last Window_Size
+     * bytes are kept (matches cannot refer further back)
+     */
     public void slide() {
         if (pos + blockMaxSize <= capacity || pos <= windowSize)
             return;
@@ -88,13 +93,10 @@ public final class SlideWindow {
         return Math.min(capacity, pos + blockMaxSize);
     }
 
-    public void incPos(int bytes) {
-        pos += bytes;
-    }
-
     /**
-     * Copies {@code length} bytes from {@code lo} to {@code hi} within the {@link #buf} (LZ77 match). The source
-     * may overlap the destination ({@code hi - lo < length}): then the output repeats with period
+     * Copies {@code length} bytes from {@code lo} to {@code hi} within the
+     * {@link #buf} (LZ77 match). The source may overlap the destination
+     * ({@code hi - lo < length}): then the output repeats with period
      * {@code hi - lo}.
      */
     public void copyMatch(int lo, int hi, int length) {
@@ -110,12 +112,39 @@ public final class SlideWindow {
         }
     }
 
+    public int readByte(int offs) {
+        return buf[offs] & 0xFF;
+    }
+
+    public int read(In in, int len) throws IOException {
+        int nowRead = in.read(buf, pos, len);
+        pos += len;
+        return nowRead;
+    }
+
+    public void write(byte[] literalsBase, int literalsAddress, int curOutOffs, int literalsLength) {
+        System.arraycopy(literalsBase, literalsAddress, buf, curOutOffs, literalsLength);
+    }
+
+    public void fill(In in, int len) {
+        Arrays.fill(buf, pos, pos + len, (byte) in.readByte());
+        pos += len;
+    }
+
     public void markBlockStart() {
         blockStart = pos;
     }
 
     public int getDecodedSize() {
         return pos - blockStart;
+    }
+
+    public int available() {
+        return getBlockOutputLimit() - pos;
+    }
+
+    public void updateChecksum(Checksum checksum) {
+        checksum.update(buf, blockStart, getDecodedSize());
     }
 
 }
