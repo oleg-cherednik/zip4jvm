@@ -34,6 +34,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.lang3.StringUtils;
 
+import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -171,8 +172,16 @@ public class UnzipExtractEngine {
     }
 
     private static void setFileLastModifiedTime(Path path, ZipEntry zipEntry) {
-        long lastModifiedTime = DosTimeConverter.dosToJavaTime(zipEntry.getLastModifiedTime());
-        PathUtils.setLastModifiedTime(path, FileTime.fromMillis(lastModifiedTime));
+        try {
+            long lastModifiedTime = DosTimeConverter.dosToJavaTime(zipEntry.getLastModifiedTime());
+            System.err.println("owner=" + Files.getOwner(path));
+            System.err.println("permissions=" + Files.getPosixFilePermissions(path));
+            System.err.println("writable=" + Files.isWritable(path));
+            System.err.println("parentPermissions=" + Files.getPosixFilePermissions(path.getParent()));
+            PathUtils.setLastModifiedTime(path, FileTime.fromMillis(lastModifiedTime));
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
     }
 
     private static OutputStream getOutputStream(Path file) {
