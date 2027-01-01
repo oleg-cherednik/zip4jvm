@@ -79,22 +79,78 @@ public class ZstdFrameCompressorNew implements AutoCloseable {
         int remaining = in.available();
 
         while (remaining > 0) {
-            int nowRead = writeNextDataBlock(in, remaining);
+            if (remaining >= parameters.getBlockSize()) {
+                int nowRead = writeNextDataBlock(in);
 
-            if (nowRead == IOUtils.EOF)
+                if (nowRead == IOUtils.EOF)
+                    break;
+
+                remaining -= nowRead;
+            } else {
+                writeTail(in, remaining);
                 break;
-
-            remaining -= nowRead;
+            }
         }
     }
 
-    public int writeNextDataBlock(In in, int remaining) throws IOException {
+    private int writeNextDataBlock(In in) throws IOException {
+        return writeNextDataBlock(in, parameters.getBlockSize(), false);
+    }
+
+    private int writeTail(In in, int remaining) throws IOException {
+        return writeNextDataBlock(in, remaining, true);
+    }
+
+    private int writeNextDataBlock(In in, int want, boolean lastBlock) throws IOException {
         if (doInitFrame) {
             writeMagic();
             writeFrameHeader(frameHeader);
             doInitFrame = false;
         }
 
+        int delta = rai.slide();
+        if (delta > 0)
+            context.blockCompressionState.rebase(delta);
+
+        int read = rai.fill(in, want);
+
+        if (read <= 0)
+            return IOUtils.EOF;
+
+        BlockHeader blockHeader = new BlockHeader();
+        blockHeader.setLastBlock(lastBlock);
+        rao.reset();
+        rao.setLimit(read);
+
+        // matching moves offs through the window; the block still starts where fill left it
+        int blockStart = rai.getOffs();
+        boolean success = compressBlock(rao, context, rai);
+        rai.setOffs(blockStart);
+
+        if (success) {
+            blockHeader.setBlockType(BlockHeader.BlockType.COMPRESSED_BLOCK);
+            blockHeader.setBlockSize(rao.getOffs());
+        } else {
+            blockHeader.setBlockType(BlockHeader.BlockType.RAW_BLOCK);
+            blockHeader.setBlockSize(read);
+        }
+
+        blockHeader.encode(out);
+
+        if (success)
+            out.copyMemory(rao.getOutForCopy());
+        else
+            out.copyMemory(rai, read);
+
+        return read;
+    }
+
+    public int writeNextDataBlock1(In in, int remaining) throws IOException {
+        if (doInitFrame) {
+            writeMagic();
+            writeFrameHeader(frameHeader);
+            doInitFrame = false;
+        }
 
         int delta = rai.slide();
         if (delta > 0)
