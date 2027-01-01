@@ -54,7 +54,7 @@ public class ZstdOutputStream extends OutputStream {
         byte[] input = baos.toByteArray();
 
         RandomAccess rao = new ByteArrayRandomAccess(compressor.maxCompressedLength(input.length));
-        compressor.compress(new InputStreamToInAdapter(new ByteArrayInputStream(input)), rao);
+        compressor.compress1(new InputStreamToInAdapter(new ByteArrayInputStream(input)), rao);
 
         int len = rao.getOffs();
         rao.setOffs(0);

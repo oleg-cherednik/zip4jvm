@@ -41,22 +41,21 @@ public class ZstdFrameCompressor {
 
     public void compress(In in1) throws IOException {
         XXHash64In xxIn = new XXHash64In(in1);
-        int contentSize = xxIn.available();
-        CompressionParameters parameters = CompressionParameters.compute(compressionLevel, contentSize);
+        CompressionParameters parameters = CompressionParameters.compute(compressionLevel, xxIn.available());
 
         writeMagic(out);
-        FrameHeader frameHeader = writeFrameHeader(parameters, contentSize);
-        compressFrame(xxIn, parameters, contentSize);
+        FrameHeader frameHeader = writeFrameHeader(parameters, xxIn.available());
+        compressFrame(xxIn, parameters);
 
         if (frameHeader.isHasChecksum())
             writeChecksum(out, xxIn.getChecksum(), frameHeader);
     }
 
     @SuppressWarnings("PMD.CloseResource")
-    private void compressFrame(In in, CompressionParameters parameters, int contentSize) throws IOException {
-        int remaining = contentSize;
+    private void compressFrame(In in, CompressionParameters parameters) throws IOException {
+        int remaining = in.available();
 
-        CompressionContext context = new CompressionContext(parameters, contentSize);
+        CompressionContext context = new CompressionContext(parameters, in.available());
         BlockHeader blockHeader = new BlockHeader();
         // a block is compressed into this buffer first; it is copied to out only when the block is really compressed
         ByteArrayRandomAccess rao = new ByteArrayRandomAccess(parameters.getBlockSize());

@@ -39,4 +39,8 @@ public class ZstdCompressor {
         new ZstdFrameCompressor(out, CompressionParameters.DEFAULT_COMPRESSION_LEVEL).compress(in);
     }
 
+    public void compress1(In in, Out out) throws IOException {
+        new ZstdFrameCompressor(out, CompressionParameters.DEFAULT_COMPRESSION_LEVEL).compress(in);
+    }
+
 }
