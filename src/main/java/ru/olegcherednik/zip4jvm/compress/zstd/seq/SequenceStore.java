@@ -22,6 +22,8 @@ import ru.olegcherednik.zip4jvm.compress.zstd.io.RandomAccess;
 import ru.olegcherednik.zip4jvm.compress.zstd.model.Constants;
 import ru.olegcherednik.zip4jvm.compress.zstd.model.Util;
 
+import static ru.olegcherednik.zip4jvm.compress.zstd.model.Constants.MAX_OF_WORD;
+
 public class SequenceStore {
 
     private final ByteArrayRandomAccess literals;
@@ -101,7 +103,7 @@ public class SequenceStore {
         for (int i = 0; i < literalLength; i++)
             literals.writeByte((byte) in.readByte());
 
-        if (literalLength > 65535) {
+        if (literalLength > MAX_OF_WORD) {
             longLengthField = LongField.LITERAL;
             longLengthPosition = sequenceCount;
         }
@@ -109,7 +111,7 @@ public class SequenceStore {
         literalLengths[sequenceCount] = literalLength;
         offsets[sequenceCount] = offsetCode + 1;
 
-        if (matchLengthBase > 65535) {
+        if (matchLengthBase > MAX_OF_WORD) {
             longLengthField = LongField.MATCH;
             longLengthPosition = sequenceCount;
         }

@@ -48,6 +48,7 @@ public final class HuffmanCompressionTable {
         numberOfBits = new byte[capacity];
     }
 
+    @SuppressWarnings("PMD.AvoidLiteralsInIfCondition")
     public static int optimalNumberOfBits(int maxNumberOfBits, int inputSize, int maxSymbol) {
         if (inputSize <= 1)
             throw new IllegalArgumentException(); // not supported. Use RLE instead
@@ -104,14 +105,16 @@ public final class HuffmanCompressionTable {
         }
 
         for (int n = 0; n <= maxSymbol; n++) {
-            values[n] = valuesPerRank[numberOfBits[n]]++; // assign value within rank, symbol order
+            // assign value within rank, symbol order
+            values[n] = valuesPerRank[numberOfBits[n]];
+            valuesPerRank[numberOfBits[n]]++;
         }
 
         this.maxSymbol = maxSymbol;
         this.maxNumberOfBits = maxNumberOfBits;
     }
 
-    @SuppressWarnings("checkstyle:VariableDeclarationUsageDistance")
+    @SuppressWarnings({ "checkstyle:VariableDeclarationUsageDistance", "PMD.CognitiveComplexity" })
     private static int buildTree(int[] counts, int maxSymbol, NodeTable nodeTable) {
         // populate the leaves of the node table from the histogram of counts
         // in descending order by count, ascending by symbol value.
@@ -164,16 +167,20 @@ public final class HuffmanCompressionTable {
         while (current <= root) {
             int child1;
             if (currentLeaf >= 0 && nodeTable.getCount(currentLeaf) < nodeTable.getCount(currentNonLeaf)) {
-                child1 = currentLeaf--;
+                child1 = currentLeaf;
+                currentLeaf--;
             } else {
-                child1 = currentNonLeaf++;
+                child1 = currentNonLeaf;
+                currentNonLeaf++;
             }
 
             int child2;
             if (currentLeaf >= 0 && nodeTable.getCount(currentLeaf) < nodeTable.getCount(currentNonLeaf)) {
-                child2 = currentLeaf--;
+                child2 = currentLeaf;
+                currentLeaf--;
             } else {
-                child2 = currentNonLeaf++;
+                child2 = currentNonLeaf;
+                currentNonLeaf++;
             }
 
             nodeTable.setCount(current, nodeTable.getCount(child1) + nodeTable.getCount(child2));
@@ -281,14 +288,16 @@ public final class HuffmanCompressionTable {
 
     public int estimateCompressedSize(int[] counts, int maxSymbol) {
         int numOfBits = 0;
+        int max = Math.min(maxSymbol, this.maxSymbol);
 
-        for (int symbol = 0, max = Math.min(maxSymbol, this.maxSymbol); symbol <= max; symbol++)
-            numOfBits += this.numberOfBits[symbol] * counts[symbol];
+        for (int symbol = 0; symbol <= max; symbol++)
+            numOfBits += numberOfBits[symbol] * counts[symbol];
 
         return BitUtils.toBytes(numOfBits);
     }
 
     // http://fastcompression.blogspot.com/2015/07/huffman-revisited-part-3-depth-limited.html
+    @SuppressWarnings("PMD.CognitiveComplexity")
     private static int setMaxHeight(NodeTable nodeTable,
                                     int lastNonZero,
                                     int maxNumberOfBits,
@@ -404,6 +413,7 @@ public final class HuffmanCompressionTable {
     /**
      * All elements within weightTable must be <= Huffman.MAX_TABLE_LOG
      */
+    @SuppressWarnings("PMD.AvoidLiteralsInIfCondition")
     private static void compressWeights(Out out, int weightsLength, HuffmanTableWriterWorkspace workspace) {
         if (weightsLength <= 2)
             return; // too short for FSE: it needs more than 2 symbols (two interleaved states)

@@ -46,7 +46,8 @@ final class EncodeLiterals {
     // for each of 4 streams (4) and rounding down of the estimated size (1)
     private static final int HUFFMAN_STREAMS_OVERHEAD = 6 + 4 + 1;
 
-    public static boolean encodeLiterals(RandomAccess rao, CompressionContext context) throws IOException {
+    @SuppressWarnings("PMD.CloseResource")
+    static boolean encodeLiterals(RandomAccess rao, CompressionContext context) throws IOException {
         final int offs = rao.getOffs();
 
         RandomAccess literals = context.sequenceStore.getLiterals();
@@ -81,23 +82,22 @@ final class EncodeLiterals {
         return rao.getOffs() > offs;
     }
 
+    @SuppressWarnings({ "PMD.CognitiveComplexity", "PMD.CloseResource" })
     private static void huffmanCompressing(RandomAccess rao, CompressionContext context,
                                            Histogram histogram, int maxSymbol) throws IOException {
         HuffmanCompressionTable prevTable = context.huffmanCompressionContext.getPrevTable();
+
+        HeaderDataOutDecorator hdod = new HeaderDataOutDecorator(rao);
         int literalsSize = context.sequenceStore.getLiteralsSize();
-        RandomAccess literals = context.sequenceStore.getLiterals();
+        hdod.setHeaderSize(LiteralsSectionHeader.CompressedTreeless.calcHeaderSize(literalsSize));
+
+        RandomAccess dataOut = hdod.getOutForData();
+        boolean canReuse = prevTable.isValid(histogram.getCounts(), maxSymbol);
+        boolean preferReuse = context.isPreferReuse();
 
         HuffmanCompressionTable table;
         int serializedTableSize;
         boolean reuseTable;
-
-        boolean canReuse = prevTable.isValid(histogram.getCounts(), maxSymbol);
-        boolean preferReuse = context.isPreferReuse();
-
-        HeaderDataOutDecorator hdod = new HeaderDataOutDecorator(rao);
-        hdod.setHeaderSize(LiteralsSectionHeader.CompressedTreeless.calcHeaderSize(literalsSize));
-
-        RandomAccess dataOut = hdod.getOutForData();
 
         if (preferReuse && canReuse) {
             table = prevTable;
@@ -130,6 +130,7 @@ final class EncodeLiterals {
 
         // Huffman streams do not check the output limit, so they are written only when there is room for them
         int maxStreamsSize = table.estimateCompressedSize(histogram.getCounts(), maxSymbol) + HUFFMAN_STREAMS_OVERHEAD;
+        RandomAccess literals = context.sequenceStore.getLiterals();
 
         if (hdod.getHeaderSize() + serializedTableSize + maxStreamsSize > rao.available()) {
             context.huffmanCompressionContext.discardTemporaryTable();

@@ -23,6 +23,7 @@ import java.io.IOException;
  * @author Oleg Cherednik
  * @since 27.10.2026
  */
+@SuppressWarnings("PMD.ShortClassName")
 public interface In extends Closeable {
 
     int readByte();

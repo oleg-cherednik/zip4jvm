@@ -28,6 +28,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * @since 07.12.2026
  */
 @Test
+@SuppressWarnings("PMD.CloseResource")
 public class BackwardInTest {
 
     public void shouldCopyTheRequestedRangeAndKeepItsStartPosition() throws IOException {

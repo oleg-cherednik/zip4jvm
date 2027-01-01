@@ -73,6 +73,7 @@ public class FrameHeader {
             windowDescriptor.encode(out);
     }
 
+    @SuppressWarnings("PMD.AvoidLiteralsInIfCondition")
     private void encodeFrameContentSize(Out out) {
         boolean singleSegment = frameHeaderDescriptor.isSingleSegmentFlag();
         int frameContentSizeFlag = frameHeaderDescriptor.getFrameContentSizeFlag();
@@ -113,6 +114,7 @@ public class FrameHeader {
                                    frameContentSize, (int) windowSize);
         }
 
+        @SuppressWarnings("PMD.AvoidLiteralsInIfCondition")
         private static long readDictionaryId(In in, FrameHeaderDescriptor frameHeaderDescriptor) {
             int dictionaryIdFlag = frameHeaderDescriptor.getDictionaryIdFlag();
 
@@ -126,6 +128,7 @@ public class FrameHeader {
             return in.readDword() & 0xFFFF_FFFFL;
         }
 
+        @SuppressWarnings("PMD.AvoidLiteralsInIfCondition")
         private static long readFrameContentSize(In in, FrameHeaderDescriptor frameHeaderDescriptor) {
             boolean singleSegmentFlag = frameHeaderDescriptor.isSingleSegmentFlag();
             int frameContentSizeFlag = frameHeaderDescriptor.getFrameContentSizeFlag();

@@ -59,14 +59,14 @@ final class BitReader {
     /**
      * Next {@code num} bits, without consuming them.
      */
-    public int peekBitsAsInt(int num) {
+    int peekBitsAsInt(int num) {
         num = Math.min(num, Integer.SIZE);
         loadRequiredBits(num);
         return (int) (buf & ((1L << num) - 1));
     }
 
     @SuppressWarnings("checkstyle:VariableDeclarationUsageDistance")
-    public int readBitsAsInt(int num) {
+    int readBitsAsInt(int num) {
         int res = peekBitsAsInt(num);
         buf >>>= num;
         bufBits -= num;
@@ -77,7 +77,7 @@ final class BitReader {
     /**
      * {@code true} if more bits were consumed than the input actually contains
      */
-    public boolean isOverflow() {
+    boolean isOverflow() {
         return readBits > totalBytes * 8;
     }
 

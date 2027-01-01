@@ -33,7 +33,7 @@ class DoubleFastBlockCompressor implements BlockCompressor {
     // ---------- BlockCompressor ----------
 
     @Override
-    @SuppressWarnings("checkstyle:MethodLength")
+    @SuppressWarnings({ "checkstyle:MethodLength", "PMD.CognitiveComplexity", "PMD.VariableDeclarationUsageDistance" })
     public int compressBlock(RandomAccess in, CompressionContext context) {
         int matchSearchLength = Math.max(context.parameters.getSearchLength(), 4);
 
@@ -216,11 +216,11 @@ class DoubleFastBlockCompressor implements BlockCompressor {
      * matchAddress must be < inOffs
      * TODO здесь явно ошибка с оффсетами (но тесты не падают)
      */
+    @SuppressWarnings("PMD.CloseResource")
     private static int count(RandomAccess in, final int inOffs, final int inputLimit, final int matchAddress) {
         // two forward cursors over the same buffer; in offs is not changed
         RandomAccess input1 = in.slice(inOffs, in.getOffs() - inOffs);
         RandomAccess match1 = in.slice(matchAddress, in.getOffs() - matchAddress);
-
         int remaining = inputLimit - inOffs;
 
         // first, compare long at a time
@@ -241,6 +241,7 @@ class DoubleFastBlockCompressor implements BlockCompressor {
         return count;
     }
 
+    @SuppressWarnings("PMD.CloseResource")
     private static int countBackward(RandomAccess in, final int inOffs,
                                      final int anchor,
                                      final int matchAddress,
@@ -248,7 +249,6 @@ class DoubleFastBlockCompressor implements BlockCompressor {
         // two backward cursors over the same buffer; in offs is not changed
         RandomAccess input = in.slice(inOffs, in.getOffs() - inOffs);
         RandomAccess match = in.slice(matchAddress, in.getOffs() - matchAddress);
-
         int count = 0;
 
         while (inOffs - count > anchor && matchAddress - count > windowBaseAddress
@@ -258,6 +258,7 @@ class DoubleFastBlockCompressor implements BlockCompressor {
         return count;
     }
 
+    @SuppressWarnings("PMD.AvoidLiteralsInIfCondition")
     private static int hash(In in, int bits, int matchSearchLength) {
         if (matchSearchLength == 5)
             return hash5(in.readQword(), bits);

@@ -39,6 +39,7 @@ import static ru.olegcherednik.zip4jvm.compress.zstd.model.Util.verify;
 public class HuffmanDecompressor {
 
     private static final int TABLE_NOT_LOADED = -1;
+    private static final String INPUT_CORRUPTED = "Input is corrupted";
 
     // table
     private int tableLog = TABLE_NOT_LOADED;
@@ -58,6 +59,7 @@ public class HuffmanDecompressor {
     }
 
     // see 4.2.1.1
+    @SuppressWarnings("PMD.AvoidLiteralsInIfCondition")
     public int readTable(In in) throws IOException {
         int headerByte = in.readByte();
 
@@ -78,22 +80,23 @@ public class HuffmanDecompressor {
             totalWeight += (1 << w) >> 1;
         }
 
-        verify(totalWeight != 0, "Input is corrupted");
+        verify(totalWeight != 0, INPUT_CORRUPTED);
 
         tableLog = Util.highestBit(totalWeight) + 1;
-        verify(tableLog <= HuffmanConst.MAX_TABLE_LOG, "Input is corrupted");
+        verify(tableLog <= HuffmanConst.MAX_TABLE_LOG, INPUT_CORRUPTED);
 
         int rest = (1 << tableLog) - totalWeight;
-        verify(isPowerOf2(rest), "Input is corrupted");
+        verify(isPowerOf2(rest), INPUT_CORRUPTED);
 
         int lastWeight = Util.highestBit(rest) + 1;
         weights.writeByte((byte) lastWeight);
         ranks[lastWeight]++;
 
         int numberOfSymbols = totalBytes + 1;
+        int nextRankStart = 0;
 
         // populate table
-        for (int i = 1, nextRankStart = 0; i < tableLog + 1; i++) {
+        for (int i = 1; i < tableLog + 1; i++) {
             int cur = nextRankStart;
             nextRankStart += ranks[i] << (i - 1);
             ranks[i] = cur;
@@ -116,7 +119,7 @@ public class HuffmanDecompressor {
             ranks[weight] += length;
         }
 
-        verify(ranks[1] >= 2 && (ranks[1] & 1) == 0, "Input is corrupted");
+        verify(ranks[1] >= 2 && (ranks[1] & 1) == 0, INPUT_CORRUPTED);
         return headerByte + 1;
     }
 
@@ -153,7 +156,7 @@ public class HuffmanDecompressor {
     }
 
     public void decode4Streams(In in, RandomAccess rao) throws IOException {
-        verify(in.available() >= 10, "Input is corrupted"); // jump table + 1 byte per stream
+        verify(in.available() >= 10, INPUT_CORRUPTED); // jump table + 1 byte per stream
 
         int size1 = in.readWord();
         int size2 = in.readWord();
@@ -203,7 +206,7 @@ public class HuffmanDecompressor {
             return in.available() > totalBytes ? BoundInDecorator.create(in, totalBytes) : in;
         }
 
-        public void decodeByte(Out out) {
+        private void decodeByte(Out out) {
             if (bbw.availableBits() > 0) {
                 int value = matchWindow(bbw.peekBitsAsInt(windowSize), windowSize);
                 out.writeByte(symbols[value]);
@@ -228,7 +231,7 @@ public class HuffmanDecompressor {
         private final BitBackwardWindowDecorator in;
         private final RandomAccess out;
 
-        public boolean decodeByte() {
+        private boolean decodeByte() {
             in.decodeByte(out);
             return out.available() > 0;
         }

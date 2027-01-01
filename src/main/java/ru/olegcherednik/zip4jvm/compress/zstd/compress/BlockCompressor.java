@@ -18,6 +18,7 @@ package ru.olegcherednik.zip4jvm.compress.zstd.compress;
 
 import ru.olegcherednik.zip4jvm.compress.zstd.io.RandomAccess;
 
+@FunctionalInterface
 interface BlockCompressor {
 
     int compressBlock(RandomAccess in, CompressionContext context);

@@ -32,7 +32,7 @@ import java.io.IOException;
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 final class RawLiteralsEncode {
 
-    public static void encode(Out out, RandomAccess in) throws IOException {
+    static void encode(Out out, RandomAccess in) throws IOException {
         LiteralsSectionHeader.RawRle header = LiteralsSectionHeader.createForRaw();
         header.withRegeneratedSize(in.available());
 

@@ -27,6 +27,8 @@ public final class Constants {
     public static final int SIZE_OF_DWORD = 4;
     public static final int SIZE_OF_QWORD = 8;
 
+    public static final int MAX_OF_WORD = 0xFFFF;
+
     public static final long MAGIC_NUMBER = 0xFD2FB528L;
 
     public static final int MIN_WINDOW_LOG = 10;

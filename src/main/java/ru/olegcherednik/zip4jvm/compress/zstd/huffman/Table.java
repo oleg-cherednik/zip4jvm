@@ -34,6 +34,7 @@ public class Table {
         numberOfBits = new byte[size];
     }
 
+    @SuppressWarnings({ "PMD.ArrayIsStoredDirectly", "AssignmentOrReturnOfFieldWithMutableType" })
     public Table(int logSize, int[] newState, byte[] symbol, byte[] numberOfBits) {
         int size = 1 << logSize;
 

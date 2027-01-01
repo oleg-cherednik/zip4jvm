@@ -43,6 +43,7 @@ public class XXHash64Test {
 
     // Content_Checksum written by the reference zstd is the lower 32 bits of XXH64; lengths cover the short input,
     // the body and every combination of the tail steps
+    @SuppressWarnings("PMD.AvoidInstantiatingObjectsInLoops")
     public void shouldMatchZstdContentChecksumWhenAnyLength() {
         Random random = new Random(42);
 
@@ -54,6 +55,7 @@ public class XXHash64Test {
         }
     }
 
+    @SuppressWarnings("PMD.AvoidInstantiatingObjectsInLoops")
     public void shouldReturnSameValueWhenDataIsFedByChunks() {
         Random random = new Random(42);
         byte[] data = new byte[10_015];

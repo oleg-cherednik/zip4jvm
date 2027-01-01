@@ -65,6 +65,7 @@ import static ru.olegcherednik.zip4jvm.assertj.Zip4jvmAssertions.assertThatZipFi
  * @since 07.11.2021
  */
 @Test
+@SuppressWarnings({ "PMD.AvoidInstantiatingObjectsInLoops", "PMD.CloseResource" })
 public class CompressionZstdTest extends BaseTest {
 
     public void shouldCreateSingleZipWithFilesWhenZstdCompressionNormalLevel() {
@@ -143,7 +144,7 @@ public class CompressionZstdTest extends BaseTest {
      * used
      */
     public void shouldDecompressZstdWhenLastMatchEndsAtOutputBufferEnd() throws IOException {
-        StringBuilder buf = new StringBuilder();
+        StringBuilder buf = new StringBuilder(10_000);
 
         for (int i = 0; buf.length() < 10_000; i++)
             buf.append("zip4jvm zstd sequence ").append(i % 7).append(' ');
@@ -186,7 +187,7 @@ public class CompressionZstdTest extends BaseTest {
     // repetitive data compressed by this compressor and decompressed by the reference zstd: the last match runs up to
     // the end of the input, so the byte-at-a-time tail of the match length counting is used
     public void shouldCompressZstdWhenLastMatchEndsAtInputEnd() throws IOException {
-        StringBuilder buf = new StringBuilder();
+        StringBuilder buf = new StringBuilder(10_000);
 
         for (int i = 0; buf.length() < 10_000; i++)
             buf.append("zip4jvm zstd compressor ").append(i % 5).append(' ');

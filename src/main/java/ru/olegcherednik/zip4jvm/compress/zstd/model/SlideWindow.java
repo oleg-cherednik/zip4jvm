@@ -23,9 +23,10 @@ import org.apache.commons.lang3.ArrayUtils;
 import static ru.olegcherednik.zip4jvm.compress.zstd.model.Constants.MAX_BLOCK_SIZE;
 
 /**
- * Decoded data of the current frame: the history for matches (up to {@code Window_Size} bytes) followed by the
- * current block. The output is write-only, so matches are copied within this buffer and only finished blocks go to
- * the output.
+ * Decoded data of the current frame: the history for matches (up to
+ * {@code Window_Size} bytes) followed by the current block. The output is
+ * write-only, so matches are copied within this buffer and only finished blocks
+ * go to the output.
  * <pre>
  * buf = [ history (<= Window_Size) | current block (<= Block_Maximum_Size) | free space ]
  *                                   ^ block start                         ^ pos         ^ capacity

@@ -53,6 +53,7 @@ public class ZstdFrameCompressor {
             writeChecksum(out, in.getChecksum(), frameHeader);
     }
 
+    @SuppressWarnings("PMD.CloseResource")
     private void compressFrame(Out out, CompressionParameters parameters, int contentSize) throws IOException {
         int remaining = contentSize;
 
@@ -62,7 +63,6 @@ public class ZstdFrameCompressor {
         ByteArrayRandomAccess rao = new ByteArrayRandomAccess(parameters.getBlockSize());
         SlideWindowByteArrayRandomAccess rai = new SlideWindowByteArrayRandomAccess(parameters.getWindowSize(),
                                                                                     parameters.getBlockSize());
-
         while (remaining > 0) {
             int delta = rai.slide();
             if (delta > 0)

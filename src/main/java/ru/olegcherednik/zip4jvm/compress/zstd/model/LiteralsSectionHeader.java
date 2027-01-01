@@ -145,6 +145,7 @@ public abstract class LiteralsSectionHeader {
         private static final int MASK_12_BITS = 0b1111_1111_1111;
         private static final int MASK_20_BITS = 0b1111_1111_1111_1111_1111;
 
+        @SuppressWarnings("PMD.AvoidLiteralsInIfCondition")
         public RawRle read(int b0, In in) {
             int sizeFormat = (b0 >> 2) & 0b11;
 
@@ -194,6 +195,7 @@ public abstract class LiteralsSectionHeader {
         }
 
         @Override
+        @SuppressWarnings("PMD.AvoidLiteralsInIfCondition")
         public void encode(Out out) {
             int data;
 
@@ -227,6 +229,7 @@ public abstract class LiteralsSectionHeader {
         @Getter
         private int compressedSize;
 
+        @SuppressWarnings("PMD.AvoidLiteralsInIfCondition")
         public CompressedTreeless read(int b0, In in) {
             sizeFormat = (b0 >> 2) & MASK_SIZE_FORMAT_2BITS;
 
@@ -305,6 +308,7 @@ public abstract class LiteralsSectionHeader {
         }
 
         @Override
+        @SuppressWarnings("PMD.AvoidLiteralsInIfCondition")
         public void encode(Out out) {
             // format in bits [3 bytes]: DDDDDDDD_DDCCCCCC_CCCCBBAA
             // format in bits [4 bytes]: DDDDDDDD_DDDDDDCC_CCCCCCCC_CCCCBBAA

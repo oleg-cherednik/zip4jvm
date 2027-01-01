@@ -38,9 +38,12 @@ public class FseTableForDecompressReader {
         this(maxTableLog, new Table(logSize));
     }
 
-    // 4.1.1. FSE Table Description
-    // bytes are read from 'in' sequentially; when the method returns, 'in' points to the first byte behind the table
-    // (the bit stream of the table is padded to a whole number of bytes)
+    /*
+     * 4.1.1. FSE Table Description
+     * bytes are read from 'in' sequentially; when the method returns, 'in' points to the first byte behind the table
+     * (the bit stream of the table is padded to a whole number of bytes)
+     */
+    @SuppressWarnings({ "PMD.CognitiveComplexity", "PMD.AvoidArrayLoops" })
     public Table readFseTable(In in, int totalBytes, int maxSymbol) {
         BitReader bits = new BitReader(in, totalBytes);
 
@@ -68,7 +71,8 @@ public class FseTableForDecompressReader {
                 verify(n0 <= maxSymbol, "Symbol larger than max value");
 
                 while (symbolNumber < n0) {
-                    normalizedCounters[symbolNumber++] = 0;
+                    normalizedCounters[symbolNumber] = 0;
+                    symbolNumber++;
                 }
             }
 
@@ -87,7 +91,8 @@ public class FseTableForDecompressReader {
             count--;  // extra accuracy
 
             remaining -= Math.abs(count);
-            normalizedCounters[symbolNumber++] = count;
+            normalizedCounters[symbolNumber] = count;
+            symbolNumber++;
             previousIsZero = count == 0;
 
             while (remaining < threshold) {
@@ -110,7 +115,8 @@ public class FseTableForDecompressReader {
 
         for (byte symbol = 0; symbol < symbolCount; symbol++) {
             if (normalizedCounters[symbol] == -1) {
-                table.symbol[highThreshold--] = symbol;
+                table.symbol[highThreshold] = symbol;
+                highThreshold--;
                 nextSymbol[symbol] = 1;
             } else {
                 nextSymbol[symbol] = normalizedCounters[symbol];
@@ -128,7 +134,8 @@ public class FseTableForDecompressReader {
 
         for (int i = 0; i < tableSize; i++) {
             byte symbol = table.symbol[i];
-            short nextState = nextSymbol[symbol]++;
+            short nextState = nextSymbol[symbol];
+            nextSymbol[symbol]++;
             table.numberOfBits[i] = (byte) (accuracyLog - highestBit(nextState));
             table.newState[i] = (short) ((nextState << table.numberOfBits[i]) - tableSize);
         }

@@ -30,7 +30,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 final class RleLiteralsEncode {
 
-    public static void encode(Out out, RandomAccess in) {
+    static void encode(Out out, RandomAccess in) {
         LiteralsSectionHeader.RawRle header = LiteralsSectionHeader.createForRle();
         header.withRegeneratedSize(in.available());
 

@@ -46,6 +46,7 @@ import static ru.olegcherednik.zip4jvm.compress.zstd.model.Util.verify;
 public class ZstdFrameDecompressor implements AutoCloseable {
 
     private static final int V07_MAGIC_NUMBER = 0xFD2FB527;
+    private static final String INPUT_CORRUPTED = "Input is corrupted";
 
     private static final int[] LITERALS_LENGTH_BASE = {
             0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
@@ -219,20 +220,20 @@ public class ZstdFrameDecompressor implements AutoCloseable {
 
     private void decodeRawBlock(int blockSize, SlideWindow slideWindow) throws IOException {
         int pos = slideWindow.getPos();
-        verify(pos + blockSize <= slideWindow.getBlockOutputLimit(), "Input is corrupted");
+        verify(pos + blockSize <= slideWindow.getBlockOutputLimit(), INPUT_CORRUPTED);
 
         // empty block (e.g. empty frame): read() returns EOF for zero length
         if (blockSize == 0)
             return;
 
         int nowRead = in.read(slideWindow.getBuf(), pos, blockSize);
-        verify(nowRead == blockSize, "Input is corrupted");
+        verify(nowRead == blockSize, INPUT_CORRUPTED);
         slideWindow.incPos(blockSize);
     }
 
     private void decodeRleBlock(int blockSize, SlideWindow slideWindow) {
         int pos = slideWindow.getPos();
-        verify(pos + blockSize <= slideWindow.getBlockOutputLimit(), "Input is corrupted");
+        verify(pos + blockSize <= slideWindow.getBlockOutputLimit(), INPUT_CORRUPTED);
         Arrays.fill(slideWindow.getBuf(), pos, pos + blockSize, (byte) in.readByte());
         slideWindow.incPos(blockSize);
     }
@@ -281,7 +282,12 @@ public class ZstdFrameDecompressor implements AutoCloseable {
      * @see <a href="https://www.rfc-editor.org/rfc/rfc8878.html#section-3.1.1.4">RFC 8878, 3.1.1.4. Sequence
      *         Execution</a>
      */
-    @SuppressWarnings({ "checkstyle:VariableDeclarationUsageDistance", "checkstyle:MethodLength" })
+    @SuppressWarnings({
+            "checkstyle:VariableDeclarationUsageDistance",
+            "checkstyle:MethodLength",
+            "PMD.CognitiveComplexity",
+            "PMD.AvoidLiteralsInIfCondition",
+            "PMD.VariableDeclarationUsageDistance" })
     private void decompressSequences(long inputLimit, SlideWindow slideWindow) throws IOException {
         final int outputLimit = slideWindow.getBlockOutputLimit();
         final byte[] windowBuf = slideWindow.getBuf();
@@ -331,12 +337,12 @@ public class ZstdFrameDecompressor implements AutoCloseable {
 
                 // current FSE states give the codes (symbols) of the sequence
                 // https://www.rfc-editor.org/rfc/rfc8878.html#section-3.1.1.3.2.1.1
-                int literalsLengthCode = curTs.literalsLength.symbol[literalsLengthState];
-                int matchLengthCode = curTs.matchLength.symbol[matchLengthState];
-                int offsetCode = curTs.offsetCodes.symbol[offsetCodesState];
 
                 // Number_of_Bits for the code (Table 16, Table 17)
+                int literalsLengthCode = curTs.literalsLength.symbol[literalsLengthState];
                 int literalsLengthBits = LITERALS_LENGTH_BITS[literalsLengthCode];
+
+                int matchLengthCode = curTs.matchLength.symbol[matchLengthState];
                 int matchLengthBits = MATCH_LENGTH_BITS[matchLengthCode];
 
 
@@ -350,6 +356,7 @@ public class ZstdFrameDecompressor implements AutoCloseable {
                 // offset for them. For offsetCode 0 and 1 (Offset_Value 1..3 - repeat codes) 'offset' is
                 // Offset_Value - 1, i.e. the index of Repeated_Offset: 0, 1 or 2.
                 // https://www.rfc-editor.org/rfc/rfc8878.html#section-3.1.1.3.2.1.1
+                int offsetCode = curTs.offsetCodes.symbol[offsetCodesState];
                 int offset = OFFSET_CODES_BASE[offsetCode];
                 if (offsetCode > 0) {
                     offset += bbw.readBitsAsInt(offsetCode);
@@ -438,14 +445,14 @@ public class ZstdFrameDecompressor implements AutoCloseable {
                 final int matchOutputLimit = literalOutputLimit + matchLength;
 
                 int literalEnd = literalsAddress + literalsLength;
-                verify(literalEnd <= literalsLimit, "Input is corrupted");
-                verify(matchOutputLimit <= outputLimit, "Input is corrupted");
+                verify(literalEnd <= literalsLimit, INPUT_CORRUPTED);
+                verify(matchOutputLimit <= outputLimit, INPUT_CORRUPTED);
 
                 // NOTE: offset is checked only against the start of the window, i.e. the oldest kept byte; it could
                 // be a bit more than Window_Size until the window is slid
                 // https://www.rfc-editor.org/rfc/rfc8878.html#section-3.1.1.1.1
                 int matchAddress = literalOutputLimit - offset;
-                verify(offset > 0 && matchAddress >= 0, "Input is corrupted");
+                verify(offset > 0 && matchAddress >= 0, INPUT_CORRUPTED);
 
                 System.arraycopy(literalsBase, literalsAddress, windowBuf, curOutOffs, literalsLength);
                 slideWindow.copyMatch(matchAddress, literalOutputLimit, matchLength);
@@ -459,7 +466,7 @@ public class ZstdFrameDecompressor implements AutoCloseable {
         // https://www.rfc-editor.org/rfc/rfc8878.html#section-3.1.1.3.2
         // https://www.rfc-editor.org/rfc/rfc8878.html#section-3.1.1.4
         int lastLiteralsLength = literalsLimit - literalsAddress;
-        verify(curOutOffs + lastLiteralsLength <= outputLimit, "Input is corrupted");
+        verify(curOutOffs + lastLiteralsLength <= outputLimit, INPUT_CORRUPTED);
         System.arraycopy(literalsBase, literalsAddress, windowBuf, curOutOffs, lastLiteralsLength);
         slideWindow.setPos(curOutOffs + lastLiteralsLength);
     }
@@ -471,7 +478,7 @@ public class ZstdFrameDecompressor implements AutoCloseable {
         in.close();
     }
 
-    @SuppressWarnings("checkstyle:VariableDeclarationUsageDistance")
+    @SuppressWarnings({ "checkstyle:VariableDeclarationUsageDistance", "PMD.CloseResource" })
     private void decodeCompressedLiteralsBlock(LiteralsSectionHeader.CompressedTreeless header) throws IOException {
         assert header.isCompressedBlock() || header.isTreelessBlock();
 

@@ -60,7 +60,8 @@ public final class XXHash64 implements Checksum {
 
     @Override
     public void update(int b) {
-        buf[bufSize++] = (byte) b;
+        buf[bufSize] = (byte) b;
+        bufSize++;
         totalLength++;
 
         if (bufSize == STRIPE_SIZE) {
@@ -69,6 +70,7 @@ public final class XXHash64 implements Checksum {
         }
     }
 
+    @Override
     public void update(byte[] b) {
         update(b, 0, b.length);
     }

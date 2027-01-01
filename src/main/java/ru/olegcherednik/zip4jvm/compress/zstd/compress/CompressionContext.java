@@ -88,7 +88,7 @@ public class CompressionContext {
         private int offs;
         private int tmp;
 
-        public void commit() {
+        private void commit() {
             offs = tmp;
         }
 

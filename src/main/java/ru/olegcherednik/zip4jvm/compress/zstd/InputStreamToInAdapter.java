@@ -23,10 +23,16 @@ import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 
+import static ru.olegcherednik.zip4jvm.compress.zstd.model.Constants.SIZE_OF_BYTE;
+import static ru.olegcherednik.zip4jvm.compress.zstd.model.Constants.SIZE_OF_DWORD;
+import static ru.olegcherednik.zip4jvm.compress.zstd.model.Constants.SIZE_OF_QWORD;
+import static ru.olegcherednik.zip4jvm.compress.zstd.model.Constants.SIZE_OF_WORD;
+
 /**
  * @author Oleg Cherednik
  * @since 27.10.2026
  */
+@SuppressWarnings("PMD.AvoidCatchingGenericException")
 public class InputStreamToInAdapter extends FilterInputStream implements In {
 
     @Getter
@@ -77,44 +83,44 @@ public class InputStreamToInAdapter extends FilterInputStream implements In {
     @Override
     public int readByte() {
         try {
-            int v = getIn().readUnsignedByte();
-            pos++;
-            return v;
+            return getIn().readUnsignedByte();
         } catch (Exception e) {
             throw new RuntimeException(e);
+        } finally {
+            pos += SIZE_OF_BYTE;
         }
     }
 
     @Override
     public int readWord() {
         try {
-            int v = Short.toUnsignedInt(Short.reverseBytes(getIn().readShort()));
-            pos += 2;
-            return v;
+            return Short.toUnsignedInt(Short.reverseBytes(getIn().readShort()));
         } catch (Exception e) {
             throw new RuntimeException(e);
+        } finally {
+            pos += SIZE_OF_WORD;
         }
     }
 
     @Override
     public long readDword() {
         try {
-            long v = Integer.toUnsignedLong(Integer.reverseBytes(getIn().readInt()));
-            pos += 4;
-            return v;
+            return Integer.toUnsignedLong(Integer.reverseBytes(getIn().readInt()));
         } catch (Exception e) {
             throw new RuntimeException(e);
+        } finally {
+            pos += SIZE_OF_DWORD;
         }
     }
 
     @Override
     public long readQword() {
         try {
-            long v = Long.reverseBytes(getIn().readLong());
-            pos += 8;
-            return v;
+            return Long.reverseBytes(getIn().readLong());
         } catch (Exception e) {
             throw new RuntimeException(e);
+        } finally {
+            pos += SIZE_OF_QWORD;
         }
     }
 

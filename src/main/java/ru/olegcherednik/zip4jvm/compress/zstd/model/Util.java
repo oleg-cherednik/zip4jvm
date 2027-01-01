@@ -55,10 +55,10 @@ public final class Util {
     }
 
     // provides the minimum logSize to safely represent a distribution
+    @SuppressWarnings("PMD.AvoidLiteralsInIfCondition")
     public static int minTableLog(int inputSize, int maxSymbolValue) {
-        if (inputSize <= 1) {
+        if (inputSize <= 1)
             throw new IllegalArgumentException("Not supported. RLE should be used instead"); // TODO
-        }
 
         int minBitsSrc = highestBit(inputSize - 1) + 1;
         int minBitsSymbols = highestBit(maxSymbolValue) + 2;

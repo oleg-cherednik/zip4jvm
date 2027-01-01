@@ -52,9 +52,11 @@ final class ZstdEntryDataOutput extends CompressedEntryDataOutput {
     // ---------- AutoCloseable ----------
 
     @Override
+    @SuppressWarnings("PMD.CloseResource")
     public void close() {
         ZstdCompressor compressor = new ZstdCompressor();
         byte[] input = baos.toByteArray();
+
         RandomAccess rao = new ByteArrayRandomAccess(compressor.maxCompressedLength(input.length));
         Quietly.doRuntime(() -> compressor.compress(new InputStreamToInAdapter(new ByteArrayInputStream(input)), rao));
 

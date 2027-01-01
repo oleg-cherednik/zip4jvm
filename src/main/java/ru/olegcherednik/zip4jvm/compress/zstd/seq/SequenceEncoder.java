@@ -26,6 +26,9 @@ import ru.olegcherednik.zip4jvm.compress.zstd.io.HeaderDataOutDecorator;
 import ru.olegcherednik.zip4jvm.compress.zstd.io.RandomAccess;
 import ru.olegcherednik.zip4jvm.compress.zstd.model.Histogram;
 
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
+
 import static ru.olegcherednik.zip4jvm.compress.zstd.model.Constants.DEFAULT_MAX_OFFSET_CODE_SYMBOL;
 import static ru.olegcherednik.zip4jvm.compress.zstd.model.Constants.LITERALS_LENGTH_BITS;
 import static ru.olegcherednik.zip4jvm.compress.zstd.model.Constants.LITERAL_LENGTH_TABLE_LOG;
@@ -37,8 +40,11 @@ import static ru.olegcherednik.zip4jvm.compress.zstd.model.Constants.MAX_OFFSET_
 import static ru.olegcherednik.zip4jvm.compress.zstd.model.Constants.OFFSET_TABLE_LOG;
 import static ru.olegcherednik.zip4jvm.compress.zstd.seq.SequenceEncodingContext.MAX_SEQUENCES;
 
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
 @SuppressWarnings({ "checkstyle:VariableDeclarationUsageDistance", "FieldNamingConvention" })
 public final class SequenceEncoder {
+
+    private static final String NOT_IMPLEMENTED = "not yet implemented";
 
     private static final int DEFAULT_LITERAL_LENGTH_NORMALIZED_COUNTS_LOG = 6;
     private static final short[] DEFAULT_LITERAL_LENGTH_NORMALIZED_COUNTS = { 4, 3, 2, 2, 2, 2, 2, 2,
@@ -82,9 +88,7 @@ public final class SequenceEncoder {
     // Number_of_Sequences (up to 3 bytes) + Symbol_Compression_Modes (1 byte)
     private static final int MAX_SEQUENCES_SECTION_HEADER_SIZE = 3 + 1;
 
-    private SequenceEncoder() {
-    }
-
+    @SuppressWarnings("PMD.CloseResource")
     public static boolean compressSequences(RandomAccess rao, CompressionContext context) {
         if (rao.available() < MAX_SEQUENCES_SECTION_HEADER_SIZE)
             return false;
@@ -102,7 +106,11 @@ public final class SequenceEncoder {
             success = foo(dataOut, context, sequenceHeader);
 
             if (success)
-                encodeSequences(dataOut, matchLengthTable, offsetCodeTable, literalLengthTable, context.sequenceStore);
+                encodeSequences(dataOut,
+                                matchLengthTable,
+                                offsetCodeTable,
+                                literalLengthTable,
+                                context.sequenceStore);
         }
 
         hdod.saveDataSize();
@@ -161,7 +169,7 @@ public final class SequenceEncoder {
                 literalLengthTable = context.sequenceEncodingContext.literalLengthTable;
                 break;
             default:
-                throw new UnsupportedOperationException("not yet implemented");
+                throw new UnsupportedOperationException(NOT_IMPLEMENTED);
         }
 
         // offsets
@@ -211,7 +219,7 @@ public final class SequenceEncoder {
                 offsetCodeTable = context.sequenceEncodingContext.offsetCodeTable;
                 break;
             default:
-                throw new UnsupportedOperationException("not yet implemented");
+                throw new UnsupportedOperationException(NOT_IMPLEMENTED);
         }
 
         // match lengths
@@ -256,12 +264,13 @@ public final class SequenceEncoder {
                 matchLengthTable = context.sequenceEncodingContext.matchLengthTable;
                 break;
             default:
-                throw new UnsupportedOperationException("not yet implemented");
+                throw new UnsupportedOperationException(NOT_IMPLEMENTED);
         }
 
         return true;
     }
 
+    @SuppressWarnings("PMD.SimplifyBooleanReturns")
     private static boolean hasRoomForTable(SequenceHeader.CompressionMode compressionMode, int availableBytes) {
         if (compressionMode == SequenceHeader.CompressionMode.RLE)
             return availableBytes >= 1;
@@ -270,6 +279,7 @@ public final class SequenceEncoder {
         return true;
     }
 
+    @SuppressWarnings("PMD.AvoidLiteralsInIfCondition")
     private static void buildCompressionTable(FseCompressionTable table,
                                               Out out,
                                               int sequenceCount,
@@ -299,6 +309,7 @@ public final class SequenceEncoder {
         fse.writeNormalizedCounts(out, normalizedCounts, maxSymbol, tableLog);
     }
 
+    @SuppressWarnings("PMD.AvoidLiteralsInIfCondition")
     private static void encodeSequences(
             Out out,
             FseCompressionTable matchLengthTable,
@@ -387,7 +398,7 @@ public final class SequenceEncoder {
             }
         } else {
             // TODO implement when other strategies are supported
-            throw new UnsupportedOperationException("not yet implemented");
+            throw new UnsupportedOperationException(NOT_IMPLEMENTED);
         }
 
         return SequenceHeader.CompressionMode.FSE_COMPRESSED;

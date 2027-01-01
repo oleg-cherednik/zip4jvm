@@ -37,6 +37,7 @@ public class HuffmanCompressor {
     private final In in;
     private final HuffmanCompressionTable table;
 
+    @SuppressWarnings("PMD.CloseResource")
     public void compressFourStreams(RandomAccess rao, final int totalBytes) throws IOException {
         if (totalBytes <= 3 * SIZE_OF_WORD + 3 * SIZE_OF_BYTE) // jump table + one byte per stream
             return;  // no saving possible: input too small

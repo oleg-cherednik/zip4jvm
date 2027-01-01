@@ -51,6 +51,7 @@ public class SequenceHeader {
     private CompressionMode offsetCompressionMode;
     private CompressionMode matchLengthCompressionMode;
 
+    @SuppressWarnings("PMD.AvoidLiteralsInIfCondition")
     public static SequenceHeader decode(In in) {
         int b0 = in.readByte();
 

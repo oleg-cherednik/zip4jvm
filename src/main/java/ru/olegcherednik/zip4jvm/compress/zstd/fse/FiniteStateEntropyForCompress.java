@@ -40,35 +40,47 @@ public class FiniteStateEntropyForCompress {
         int i = weightsLength;
 
         if (BitUtils.isBitSet(weightsLength, BitUtils.BIT0)) {
-            state1 = compressionTable.begin(weights[--i]);
-            state2 = compressionTable.begin(weights[--i]);
-            state1 = compressionTable.encode(bos, state1, weights[--i]);
+            i--;
+            state1 = compressionTable.begin(weights[i]);
+            i--;
+            state2 = compressionTable.begin(weights[i]);
+            i--;
+            state1 = compressionTable.encode(bos, state1, weights[i]);
         } else {
-            state2 = compressionTable.begin(weights[--i]);
-            state1 = compressionTable.begin(weights[--i]);
+            i--;
+            state2 = compressionTable.begin(weights[i]);
+            i--;
+            state1 = compressionTable.begin(weights[i]);
         }
 
         // join to mod 4
         weightsLength -= 2;
 
         if (BitUtils.isBitSet(weightsLength, BitUtils.BIT1)) {
-            state2 = compressionTable.encode(bos, state2, weights[--i]);
-            state1 = compressionTable.encode(bos, state1, weights[--i]);
+            i--;
+            state2 = compressionTable.encode(bos, state2, weights[i]);
+            i--;
+            state1 = compressionTable.encode(bos, state1, weights[i]);
         }
 
         // 2 or 4 encoding per loop
         while (i > 0) {
-            state2 = compressionTable.encode(bos, state2, weights[--i]);
-            state1 = compressionTable.encode(bos, state1, weights[--i]);
+            i--;
+            state2 = compressionTable.encode(bos, state2, weights[i]);
+            i--;
+            state1 = compressionTable.encode(bos, state1, weights[i]);
 
-            state2 = compressionTable.encode(bos, state2, weights[--i]);
-            state1 = compressionTable.encode(bos, state1, weights[--i]);
+            i--;
+            state2 = compressionTable.encode(bos, state2, weights[i]);
+            i--;
+            state1 = compressionTable.encode(bos, state1, weights[i]);
         }
 
         compressionTable.finish(bos, state2);
         compressionTable.finish(bos, state1);
     }
 
+    @SuppressWarnings("PMD.AvoidLiteralsInIfCondition")
     public int optimalTableLog(int maxTableLog, int inputSize, int maxSymbol) {
         if (inputSize <= 1) {
             throw new IllegalArgumentException(); // not supported. Use RLE instead
@@ -88,6 +100,7 @@ public class FiniteStateEntropyForCompress {
         return result;
     }
 
+    @SuppressWarnings({ "PMD.CognitiveComplexity", "PMD.AvoidLiteralsInIfCondition", "PMD.UnnecessaryCast" })
     public int normalizeCounts(short[] normalizedCounts, int tableLog, int[] counts, int total, int maxSymbol) {
         checkArgument(tableLog >= HuffmanConst.MIN_TABLE_LOG, "Unsupported FSE table size");
         checkArgument(tableLog <= HuffmanConst.MAX_TABLE_LOG, "FSE table size too large");
@@ -143,6 +156,7 @@ public class FiniteStateEntropyForCompress {
         return tableLog;
     }
 
+    @SuppressWarnings({ "PMD.CognitiveComplexity", "PMD.AvoidLiteralsInIfCondition" })
     private static int normalizeCounts2(short[] normalizedCounts,
                                         int tableLog,
                                         int[] counts,
@@ -237,6 +251,7 @@ public class FiniteStateEntropyForCompress {
         return 0;
     }
 
+    @SuppressWarnings({ "PMD.AvoidLiteralsInIfCondition", "PMD.CognitiveComplexity" })
     public void writeNormalizedCounts(Out out,
                                       short[] normalizedCounts,
                                       int maxSymbol,
@@ -302,7 +317,8 @@ public class FiniteStateEntropyForCompress {
                 }
             }
 
-            int count = normalizedCounts[symbol++];
+            int count = normalizedCounts[symbol];
+            symbol++;
             int max = 2 * threshold - 1 - remaining;
             remaining -= count < 0 ? -count : count;
             count++;   /* +1 for extra accuracy */

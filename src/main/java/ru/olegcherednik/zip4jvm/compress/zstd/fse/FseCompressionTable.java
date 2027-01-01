@@ -69,7 +69,8 @@ public class FseCompressionTable {
         for (int i = 1; i <= maxSymbol + 1; i++) {
             if (normalizedCounts[i - 1] == -1) {  // Low probability symbol
                 cumulative[i] = cumulative[i - 1] + 1;
-                table[highThreshold--] = (byte) (i - 1);
+                table[highThreshold] = (byte) (i - 1);
+                highThreshold--;
             } else {
                 cumulative[i] = cumulative[i - 1] + normalizedCounts[i - 1];
             }
@@ -87,7 +88,8 @@ public class FseCompressionTable {
         for (int i = 0; i < tableSize; i++) {
             byte symbol = table[i];
             /* TableU16 : sorted by symbol order; gives next state value */
-            nextState[cumulative[symbol]++] = (short) (tableSize + i);
+            nextState[cumulative[symbol]] = (short) (tableSize + i);
+            cumulative[symbol]++;
         }
 
         // Build symbol transformation table

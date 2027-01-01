@@ -73,7 +73,9 @@ public class ZstdInputStream extends InputStream {
         if (eof)
             return IOUtils.EOF;
 
-        return slideWindow.getBuf()[slideWindow.getBlockStart() + offs++] & 0xFF;
+        int off = slideWindow.getBlockStart() + offs;
+        offs++;
+        return slideWindow.getBuf()[off] & 0xFF;
     }
 
     // ---------- AutoCloseable ----------

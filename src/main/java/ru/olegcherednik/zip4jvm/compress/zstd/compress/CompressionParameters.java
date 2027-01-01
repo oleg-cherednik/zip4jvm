@@ -29,7 +29,7 @@ import static ru.olegcherednik.zip4jvm.compress.zstd.model.Util.cycleLog;
 import static ru.olegcherednik.zip4jvm.compress.zstd.model.Util.highestBit;
 
 @Getter
-@SuppressWarnings("checkstyle:VariableDeclarationUsageDistance")
+@SuppressWarnings({ "checkstyle:VariableDeclarationUsageDistance", "PMD.VariableDeclarationUsageDistance" })
 public class CompressionParameters {
 
     private static final int MIN_HASH_LOG = 6;
