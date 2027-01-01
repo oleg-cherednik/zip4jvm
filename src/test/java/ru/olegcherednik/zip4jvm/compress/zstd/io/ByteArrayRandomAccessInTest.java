@@ -50,10 +50,6 @@ public class ByteArrayRandomAccessInTest {
 
             remaining -= read;
         }
-
-
-        int a = 0;
-        a++;
     }
 
 

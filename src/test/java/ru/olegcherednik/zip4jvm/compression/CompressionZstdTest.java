@@ -21,6 +21,11 @@ import ru.olegcherednik.zip4jvm.UnzipIt;
 import ru.olegcherednik.zip4jvm.Zip4jvmSuite;
 import ru.olegcherednik.zip4jvm.ZipInfo;
 import ru.olegcherednik.zip4jvm.ZipIt;
+import ru.olegcherednik.zip4jvm.compress.zstd.InputStreamToInAdapter;
+import ru.olegcherednik.zip4jvm.compress.zstd.ZstdCompressor;
+import ru.olegcherednik.zip4jvm.compress.zstd.ZstdInputStream;
+import ru.olegcherednik.zip4jvm.compress.zstd.io.ByteArrayRandomAccess;
+import ru.olegcherednik.zip4jvm.compress.zstd.io.RandomAccess;
 import ru.olegcherednik.zip4jvm.model.CentralDirectory;
 import ru.olegcherednik.zip4jvm.model.Compression;
 import ru.olegcherednik.zip4jvm.model.settings.CompressionEnum;
@@ -29,11 +34,6 @@ import ru.olegcherednik.zip4jvm.model.settings.ZipSettings;
 
 import com.github.luben.zstd.Zstd;
 import com.github.luben.zstd.ZstdCompressCtx;
-import ru.olegcherednik.zip4jvm.compress.zstd.InputStreamToInAdapter;
-import ru.olegcherednik.zip4jvm.compress.zstd.ZstdCompressor;
-import ru.olegcherednik.zip4jvm.compress.zstd.ZstdInputStream;
-import ru.olegcherednik.zip4jvm.compress.zstd.io.ByteArrayRandomAccess;
-import ru.olegcherednik.zip4jvm.compress.zstd.io.RandomAccess;
 import org.apache.commons.io.IOUtils;
 import org.testng.annotations.Test;
 
@@ -119,7 +119,10 @@ public class CompressionZstdTest extends BaseTest {
         assertThatDirectory(dstDir).regularFile(fileNameBentley).matches(fileBentleyAssert);
     }
 
-    // output buffer without extra space: the last sequences are close to its end, so safe (not long-at-a-time) copy is used
+    /*
+     * output buffer without extra space: the last sequences are close to its
+     * end, so safe (not long-at-a-time) copy is used
+     */
     public void shouldDecompressZstdWhenOutputBufferHasExactSize() throws IOException {
         Path dstDir = getTestRoot();
         Path zstd = Zip4jvmSuite.getResourcePath("/zstd/bentley-continental.zstd");
@@ -133,8 +136,12 @@ public class CompressionZstdTest extends BaseTest {
         assertThatDirectory(dstDir).regularFile(fileNameBentley).matches(fileBentleyAssert);
     }
 
-    // repetitive data compressed by the reference zstd: the last match runs up to the end of the data, so with an
-    // exact size output buffer it ends close to the buffer end and the safe (byte by byte) tail of the match copy is used
+    /*
+     * repetitive data compressed by the reference zstd: the last match runs up
+     * to the end of the data, so with an exact size output buffer it ends close
+     * to the buffer end and the safe (byte by byte) tail of the match copy is
+     * used
+     */
     public void shouldDecompressZstdWhenLastMatchEndsAtOutputBufferEnd() throws IOException {
         StringBuilder buf = new StringBuilder();
 
@@ -251,8 +258,12 @@ public class CompressionZstdTest extends BaseTest {
         assertThat(out.toByteArray()).isEqualTo(expected);
     }
 
-    // several frames one after another (with and without Content_Checksum, including empty ones) compressed by the
-    // reference zstd: the decompressor starts a new frame after the last block of the previous one and skips empty blocks
+    /*
+     * several frames one after another (with and without Content_Checksum,
+     * including empty ones) compressed by the reference zstd: the decompressor
+     * starts a new frame after the last block of the previous one and skips
+     * empty blocks
+     */
     public void shouldDecompressZstdWhenMultipleFrames() throws IOException {
         byte[] data1 = new byte[300_000];
         Random random = new Random(1);

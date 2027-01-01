@@ -16,8 +16,10 @@
  */
 package ru.olegcherednik.zip4jvm.compression;
 
-import com.github.luben.zstd.ZstdCompressCtx;
 import ru.olegcherednik.zip4jvm.compress.zstd.compress.XXHash64;
+
+import com.github.luben.zstd.ZstdCompressCtx;
+import org.apache.commons.lang3.ArrayUtils;
 import org.testng.annotations.Test;
 
 import java.nio.charset.StandardCharsets;
@@ -30,11 +32,12 @@ import static org.assertj.core.api.Assertions.assertThat;
  * @since 25.10.2026
  */
 @Test
+@SuppressWarnings({ "checkstyle:AbbreviationAsWordInName", "NewClassNamingConvention" })
 public class XXHash64Test {
 
     // reference values of XXH64 with seed 0
     public void shouldReturnReferenceValueWhenKnownInput() {
-        assertThat(hash(new byte[0])).isEqualTo(0xEF46DB3751D8E999L);
+        assertThat(hash(ArrayUtils.EMPTY_BYTE_ARRAY)).isEqualTo(0xEF46DB3751D8E999L);
         assertThat(hash("abc".getBytes(StandardCharsets.US_ASCII))).isEqualTo(0x44BC2CF5AD770999L);
     }
 
@@ -61,10 +64,12 @@ public class XXHash64Test {
         for (int i = 0; i < 100; i++) {
             XXHash64 checksum = new XXHash64();
 
-            for (int off = 0; off < data.length; ) {
-                int len = Math.min(random.nextInt(70), data.length - off);
-                checksum.update(data, off, len);
-                off += len;
+            int offs = 0;
+
+            while (offs < data.length) {
+                int len = Math.min(random.nextInt(70), data.length - offs);
+                checksum.update(data, offs, len);
+                offs += len;
             }
 
             assertThat(checksum.getValue()).isEqualTo(expected);
