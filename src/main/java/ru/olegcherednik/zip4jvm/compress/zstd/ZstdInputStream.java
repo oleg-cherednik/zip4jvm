@@ -33,8 +33,6 @@ public class ZstdInputStream extends InputStream {
     private final SlideWindow slideWindow = new SlideWindow();
     private final ZstdFrameDecompressor decompressor;
 
-    private int offs;
-    private int length;
     private boolean eof;
 
     public ZstdInputStream(InputStream is) {
@@ -45,37 +43,14 @@ public class ZstdInputStream extends InputStream {
         decompressor = new ZstdFrameDecompressor(in);
     }
 
-    private void readNext() throws IOException {
-        int nowRead;
-
-        // a block can be decoded to 0 bytes (e.g. an empty frame), so skip such blocks
-        do {
-            nowRead = decompressor.readNextDataBlock(slideWindow);
-        } while (nowRead == 0);
-
-        if (nowRead < 0)
-            eof = true;
-        else {
-            offs = 0;
-            length = nowRead;
-        }
-    }
-
     // ---------- InputStream----------
 
     @Override
     public int read() throws IOException {
-        if (eof)
-            return IOUtils.EOF;
+        while (!eof && !slideWindow.hasRemaining())
+            eof = decompressor.readNextDataBlock(slideWindow) < 0;
 
-        if (offs == length)
-            readNext();
-        if (eof)
-            return IOUtils.EOF;
-
-        int off = slideWindow.getBlockStart() + offs;
-        offs++;
-        return slideWindow.readByte(off);
+        return eof ? IOUtils.EOF : slideWindow.readByte();
     }
 
     // ---------- AutoCloseable ----------

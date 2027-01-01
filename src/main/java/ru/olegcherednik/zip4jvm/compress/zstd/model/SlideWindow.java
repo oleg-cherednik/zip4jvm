@@ -35,7 +35,7 @@ import static ru.olegcherednik.zip4jvm.compress.zstd.model.Constants.MAX_BLOCK_S
  * go to the output.
  * <pre>
  * buf = [ history (<= Window_Size) | current block (<= Block_Maximum_Size) | free space ]
- *                                   ^ block start                         ^ pos         ^ capacity
+ *                                   ^ block start                         ^ writePos         ^ capacity
  * </pre>
  *
  * @author Oleg Cherednik
@@ -50,7 +50,9 @@ public class SlideWindow {
     private byte[] buf = ArrayUtils.EMPTY_BYTE_ARRAY;
     private int capacity;
     // next write position in buf
-    private int pos;
+    private int writePos;
+    @Getter(AccessLevel.NONE)
+    private int readPos;
     private int windowSize;
     // Block_Maximum_Size = min(Window_Size, 128 KB)
     // https://www.rfc-editor.org/rfc/rfc8878.html#section-3.1.1.2.3
@@ -70,7 +72,8 @@ public class SlideWindow {
         if (buf.length < capacity)
             buf = new byte[capacity];
 
-        pos = 0;
+        writePos = 0;
+        readPos = 0;
         blockStart = 0;
     }
 
@@ -79,16 +82,16 @@ public class SlideWindow {
      * bytes are kept (matches cannot refer further back)
      */
     public void slide() {
-        if (pos + blockMaxSize <= capacity || pos <= windowSize)
+        if (writePos + blockMaxSize <= capacity || writePos <= windowSize)
             return;
 
-        System.arraycopy(buf, pos - windowSize, buf, 0, windowSize);
-        pos = windowSize;
+        System.arraycopy(buf, writePos - windowSize, buf, 0, windowSize);
+        writePos = windowSize;
     }
 
-    // the decoded size of the block started at pos cannot exceed Block_Maximum_Size and the window
+    // the decoded size of the block started at writePos cannot exceed Block_Maximum_Size and the window
     public int getBlockOutputLimit() {
-        return Math.min(capacity, pos + blockMaxSize);
+        return Math.min(capacity, writePos + blockMaxSize);
     }
 
     /**
@@ -96,8 +99,8 @@ public class SlideWindow {
      * Overlapping matches repeat the pattern every {@code offset} bytes.
      */
     public void copyMatch(int offset, int length) {
-        int lo = pos - offset;
-        int hi = pos;
+        int lo = writePos - offset;
+        int hi = writePos;
         int remaining = length;
 
         while (remaining > 0) {
@@ -109,39 +112,46 @@ public class SlideWindow {
             remaining -= bytes;
         }
 
-        pos = hi;
+        writePos = hi;
     }
 
-    public int readByte(int offs) {
-        return buf[offs] & 0xFF;
+    public boolean hasRemaining() {
+        return readPos < writePos;
+    }
+
+    public int readByte() {
+        int b = buf[readPos] & 0xFF;
+        readPos++;
+        return b;
     }
 
     public int read(In in, int len) throws IOException {
-        int nowRead = in.read(buf, pos, len);
-        pos += len;
+        int nowRead = in.read(buf, writePos, len);
+        writePos += len;
         return nowRead;
     }
 
     public void write(byte[] literalsBase, int literalsAddress, int literalsLength) {
-        System.arraycopy(literalsBase, literalsAddress, buf, pos, literalsLength);
-        pos += literalsLength;
+        System.arraycopy(literalsBase, literalsAddress, buf, writePos, literalsLength);
+        writePos += literalsLength;
     }
 
     public void fill(In in, int len) {
-        Arrays.fill(buf, pos, pos + len, (byte) in.readByte());
-        pos += len;
+        Arrays.fill(buf, writePos, writePos + len, (byte) in.readByte());
+        writePos += len;
     }
 
     public void markBlockStart() {
-        blockStart = pos;
+        blockStart = writePos;
+        readPos = writePos;
     }
 
     public int getDecodedSize() {
-        return pos - blockStart;
+        return writePos - blockStart;
     }
 
     public int available() {
-        return getBlockOutputLimit() - pos;
+        return getBlockOutputLimit() - writePos;
     }
 
     public void updateChecksum(Checksum checksum) {
