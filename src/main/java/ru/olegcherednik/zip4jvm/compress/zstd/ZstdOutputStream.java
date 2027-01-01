@@ -24,7 +24,6 @@ import ru.olegcherednik.zip4jvm.compress.zstd.io.RandomAccess;
 import ru.olegcherednik.zip4jvm.compress.zstd.io.SlideWindowByteArrayRandomAccessNew;
 import ru.olegcherednik.zip4jvm.compress.zstd.io.XXHash64In;
 
-import lombok.RequiredArgsConstructor;
 import org.apache.commons.io.IOUtils;
 
 import java.io.ByteArrayInputStream;
@@ -36,12 +35,21 @@ import java.io.OutputStream;
  * @author Oleg Cherednik
  * @since 01.01.2027
  */
-@RequiredArgsConstructor
 @SuppressWarnings("PMD.CloseResource")
 public class ZstdOutputStream extends OutputStream {
 
     private final OutputStream out;
+    private final long uncompressedSize;
+    private final CompressionParameters parameters;
+    private final SlideWindowByteArrayRandomAccessNew rai;
     private final ByteArrayOutputStream baos = new ByteArrayOutputStream();
+
+    public ZstdOutputStream(OutputStream out, long uncompressedSize) {
+        this.out = out;
+        this.uncompressedSize = uncompressedSize;
+        parameters = CompressionParameters.compute(CompressionParameters.DEFAULT_COMPRESSION_LEVEL, uncompressedSize);
+        rai = new SlideWindowByteArrayRandomAccessNew(parameters.getWindowSize(), parameters.getBlockSize());
+    }
 
     // ---------- OutputStream ----------
 
@@ -54,23 +62,18 @@ public class ZstdOutputStream extends OutputStream {
 
     @Override
     public void close() throws IOException {
-        ZstdCompressor compressor = new ZstdCompressor();
+        ZstdCompressor compressorOld = new ZstdCompressor();
         byte[] input = baos.toByteArray();
 
-        RandomAccess rao = new ByteArrayRandomAccess(compressor.maxCompressedLength(input.length));
+        RandomAccess rao = new ByteArrayRandomAccess(compressorOld.maxCompressedLength(input.length));
 
         In in = new InputStreamToInAdapter(new ByteArrayInputStream(input));
         XXHash64In xxIn = new XXHash64In(in);
 
-        CompressionParameters parameters =
-                CompressionParameters.compute(CompressionParameters.DEFAULT_COMPRESSION_LEVEL, xxIn.available());
-        SlideWindowByteArrayRandomAccessNew rai =
-                new SlideWindowByteArrayRandomAccessNew(parameters.getWindowSize(), parameters.getBlockSize());
+        ZstdFrameCompressorNew compressor = new ZstdFrameCompressorNew(rao, parameters, rai, uncompressedSize);
 
-        ZstdFrameCompressorNew frameCompressor = new ZstdFrameCompressorNew(rao, parameters, rai, xxIn.available());
-
-        frameCompressor.compress(xxIn);
-        frameCompressor.close(xxIn);
+        compressor.compress(xxIn);
+        compressor.close(xxIn);
 
         int len = rao.getOffs();
         rao.setOffs(0);

@@ -67,8 +67,9 @@ public final class SlideWindowByteArrayRandomAccessNew extends ByteArrayRandomAc
     }
 
     /**
-     * Appends up to {@code want} bytes from {@code in} at {@link #pos1}. Sets the current block view to the newly
-     * read range. Returns the number of bytes read (0 at EOF).
+     * Appends up to {@code want} bytes from {@code in} at {@link #pos1}. Sets
+     * the current block view to the newly read range. Returns the number of
+     * bytes read (0 at EOF).
      */
     public int fill(In in, int want) throws IOException {
         int toRead = Math.min(want, buf.length - (int) pos1);
@@ -84,6 +85,10 @@ public final class SlideWindowByteArrayRandomAccessNew extends ByteArrayRandomAc
         pos1 += read;
         limit = offs + read;
         return read;
+    }
+
+    public void write() {
+        
     }
 
 }

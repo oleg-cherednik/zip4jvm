@@ -32,7 +32,7 @@ final class ZstdEntryDataOutput extends CompressedEntryDataOutput {
 
     ZstdEntryDataOutput(DataOutput out, CompressionLevelEnum compressionLevel, long uncompressedSize) {
         super(out);
-        zstd = new ZstdOutputStream(DataOutputOutputStream.createUnseasonable(out));
+        zstd = new ZstdOutputStream(DataOutputOutputStream.createUnseasonable(out), uncompressedSize);
     }
 
     // ---------- WriteBuffer ----------
