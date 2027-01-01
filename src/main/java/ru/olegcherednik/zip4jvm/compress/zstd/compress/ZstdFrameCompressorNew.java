@@ -56,13 +56,7 @@ public class ZstdFrameCompressorNew implements AutoCloseable {
     }
 
     public void compress(XXHash64In in) throws IOException {
-        init();
         compressFrame(in);
-    }
-
-    private void init() {
-        writeMagic();
-        writeFrameHeader(frameHeader);
     }
 
     public void close(XXHash64In in) {
@@ -92,6 +86,13 @@ public class ZstdFrameCompressorNew implements AutoCloseable {
     }
 
     public int writeNextDataBlock(In in, int remaining) throws IOException {
+        if (doInitFrame) {
+            writeMagic();
+            writeFrameHeader(frameHeader);
+            doInitFrame = false;
+        }
+
+
         int delta = rai.slide();
         if (delta > 0)
             context.blockCompressionState.rebase(delta);
