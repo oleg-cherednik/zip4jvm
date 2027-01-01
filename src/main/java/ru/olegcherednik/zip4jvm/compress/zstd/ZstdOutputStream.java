@@ -42,6 +42,8 @@ public class ZstdOutputStream extends OutputStream {
     private final long uncompressedSize;
     private final CompressionParameters parameters;
     private final SlideWindowByteArrayRandomAccessNew rai;
+
+    private final RandomAccess rao;
     private final ByteArrayOutputStream baos = new ByteArrayOutputStream();
 
     public ZstdOutputStream(OutputStream out, long uncompressedSize) {
@@ -49,6 +51,7 @@ public class ZstdOutputStream extends OutputStream {
         this.uncompressedSize = uncompressedSize;
         parameters = CompressionParameters.compute(CompressionParameters.DEFAULT_COMPRESSION_LEVEL, uncompressedSize);
         rai = new SlideWindowByteArrayRandomAccessNew(parameters.getWindowSize(), parameters.getBlockSize());
+        rao = new ByteArrayRandomAccess(new ZstdCompressor().maxCompressedLength((int) uncompressedSize));
     }
 
     // ---------- OutputStream ----------
@@ -62,10 +65,7 @@ public class ZstdOutputStream extends OutputStream {
 
     @Override
     public void close() throws IOException {
-        ZstdCompressor compressorOld = new ZstdCompressor();
         byte[] input = baos.toByteArray();
-
-        RandomAccess rao = new ByteArrayRandomAccess(compressorOld.maxCompressedLength(input.length));
 
         In in = new InputStreamToInAdapter(new ByteArrayInputStream(input));
         XXHash64In xxIn = new XXHash64In(in);
