@@ -55,14 +55,9 @@ public class ZstdFrameCompressorNew implements AutoCloseable {
         rai = new SlideWindowByteArrayRandomAccess(parameters.getWindowSize(), parameters.getBlockSize());
     }
 
-    public void compress(In in) throws IOException {
+    public void compress(XXHash64In in) throws IOException {
         init();
-
-        XXHash64In xxIn = new XXHash64In(in);
-
-        compressFrame(xxIn);
-
-        close(xxIn);
+        compressFrame(in);
     }
 
     private void init() {
@@ -70,7 +65,7 @@ public class ZstdFrameCompressorNew implements AutoCloseable {
         writeFrameHeader(frameHeader);
     }
 
-    private void close(XXHash64In in) {
+    public void close(XXHash64In in) {
         if (frameHeader.isHasChecksum())
             writeChecksum(in.getChecksum(), frameHeader);
     }
