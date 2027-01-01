@@ -17,8 +17,11 @@
 
 package ru.olegcherednik.zip4jvm.compress.zstd;
 
+import ru.olegcherednik.zip4jvm.compress.zstd.compress.CompressionParameters;
+import ru.olegcherednik.zip4jvm.compress.zstd.compress.ZstdFrameCompressorNew;
 import ru.olegcherednik.zip4jvm.compress.zstd.io.ByteArrayRandomAccess;
 import ru.olegcherednik.zip4jvm.compress.zstd.io.RandomAccess;
+import ru.olegcherednik.zip4jvm.compress.zstd.io.XXHash64In;
 
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.io.IOUtils;
@@ -54,7 +57,14 @@ public class ZstdOutputStream extends OutputStream {
         byte[] input = baos.toByteArray();
 
         RandomAccess rao = new ByteArrayRandomAccess(compressor.maxCompressedLength(input.length));
-        compressor.compress1(new InputStreamToInAdapter(new ByteArrayInputStream(input)), rao);
+
+        In in = new InputStreamToInAdapter(new ByteArrayInputStream(input));
+        XXHash64In xxIn = new XXHash64In(in);
+        ZstdFrameCompressorNew frameCompressor =
+                new ZstdFrameCompressorNew(rao, CompressionParameters.DEFAULT_COMPRESSION_LEVEL, xxIn.available());
+
+        frameCompressor.compress(xxIn);
+        frameCompressor.close(xxIn);
 
         int len = rao.getOffs();
         rao.setOffs(0);
