@@ -76,18 +76,14 @@ public class ZstdFrameCompressorNew implements AutoCloseable {
     }
 
     private void compressFrame(In in) throws IOException {
-        int remaining = in.available();
-
-        while (remaining > 0) {
-            if (remaining >= parameters.getBlockSize()) {
+        while (in.available() > 0) {
+            if (in.available() >= parameters.getBlockSize()) {
                 int nowRead = writeNextDataBlock(in);
 
                 if (nowRead == IOUtils.EOF)
                     break;
-
-                remaining -= nowRead;
             } else {
-                writeTail(in, remaining);
+                writeTail(in);
                 break;
             }
         }
@@ -97,8 +93,8 @@ public class ZstdFrameCompressorNew implements AutoCloseable {
         return writeNextDataBlock(in, parameters.getBlockSize(), false);
     }
 
-    private int writeTail(In in, int remaining) throws IOException {
-        return writeNextDataBlock(in, remaining, true);
+    private int writeTail(In in) throws IOException {
+        return writeNextDataBlock(in, in.available(), true);
     }
 
     private int writeNextDataBlock(In in, int want, boolean lastBlock) throws IOException {
@@ -119,50 +115,6 @@ public class ZstdFrameCompressorNew implements AutoCloseable {
 
         BlockHeader blockHeader = new BlockHeader();
         blockHeader.setLastBlock(lastBlock);
-        rao.reset();
-        rao.setLimit(read);
-
-        // matching moves offs through the window; the block still starts where fill left it
-        int blockStart = rai.getOffs();
-        boolean success = compressBlock(rao, context, rai);
-        rai.setOffs(blockStart);
-
-        if (success) {
-            blockHeader.setBlockType(BlockHeader.BlockType.COMPRESSED_BLOCK);
-            blockHeader.setBlockSize(rao.getOffs());
-        } else {
-            blockHeader.setBlockType(BlockHeader.BlockType.RAW_BLOCK);
-            blockHeader.setBlockSize(read);
-        }
-
-        blockHeader.encode(out);
-
-        if (success)
-            out.copyMemory(rao.getOutForCopy());
-        else
-            out.copyMemory(rai, read);
-
-        return read;
-    }
-
-    public int writeNextDataBlock1(In in, int remaining) throws IOException {
-        if (doInitFrame) {
-            writeMagic();
-            writeFrameHeader(frameHeader);
-            doInitFrame = false;
-        }
-
-        int delta = rai.slide();
-        if (delta > 0)
-            context.blockCompressionState.rebase(delta);
-
-        int read = rai.fill(in, Math.min(parameters.getBlockSize(), remaining));
-
-        if (read <= 0)
-            return IOUtils.EOF;
-
-        BlockHeader blockHeader = new BlockHeader();
-        blockHeader.setLastBlock(read >= remaining);
         rao.reset();
         rao.setLimit(read);
 
