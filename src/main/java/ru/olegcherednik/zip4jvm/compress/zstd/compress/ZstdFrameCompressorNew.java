@@ -58,10 +58,6 @@ public class ZstdFrameCompressorNew implements AutoCloseable {
         rao = new ByteArrayRandomAccess(parameters.getBlockSize());
     }
 
-    public void compress(XXHash64In in) throws IOException {
-        compressFrame(in);
-    }
-
     public void close(XXHash64In in) {
         if (frameHeader.isHasChecksum())
             writeChecksum(in.getChecksum(), frameHeader);
@@ -73,6 +69,10 @@ public class ZstdFrameCompressorNew implements AutoCloseable {
 
     private void writeFrameHeader(FrameHeader frameHeader) {
         frameHeader.encode(out);
+    }
+
+    public void compress(In in) throws IOException {
+        compressFrame(in);
     }
 
     private void compressFrame(In in) throws IOException {
@@ -113,10 +113,16 @@ public class ZstdFrameCompressorNew implements AutoCloseable {
         if (read <= 0)
             return IOUtils.EOF;
 
+        writeNext(read, lastBlock);
+
+        return read;
+    }
+
+    private void writeNext(int size, boolean lastBlock) throws IOException {
         BlockHeader blockHeader = new BlockHeader();
         blockHeader.setLastBlock(lastBlock);
         rao.reset();
-        rao.setLimit(read);
+        rao.setLimit(size);
 
         // matching moves offs through the window; the block still starts where fill left it
         int blockStart = rai.getOffs();
@@ -128,7 +134,7 @@ public class ZstdFrameCompressorNew implements AutoCloseable {
             blockHeader.setBlockSize(rao.getOffs());
         } else {
             blockHeader.setBlockType(BlockHeader.BlockType.RAW_BLOCK);
-            blockHeader.setBlockSize(read);
+            blockHeader.setBlockSize(size);
         }
 
         blockHeader.encode(out);
@@ -136,9 +142,7 @@ public class ZstdFrameCompressorNew implements AutoCloseable {
         if (success)
             out.copyMemory(rao.getOutForCopy());
         else
-            out.copyMemory(rai, read);
-
-        return read;
+            out.copyMemory(rai, size);
     }
 
     private void writeChecksum(long checksum, FrameHeader frameHeader) {
