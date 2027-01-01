@@ -225,7 +225,7 @@ public class ZstdFrameDecompressor implements AutoCloseable {
 
         verify(blockSize <= slideWindow.available(), INPUT_CORRUPTED);
 
-        int nowRead = slideWindow.read(in, blockSize);
+        int nowRead = slideWindow.write(in, blockSize);
         verify(nowRead == blockSize, INPUT_CORRUPTED);
     }
 

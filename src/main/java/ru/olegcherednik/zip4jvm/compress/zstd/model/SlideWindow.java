@@ -125,9 +125,12 @@ public class SlideWindow {
         return b;
     }
 
-    public int read(In in, int len) throws IOException {
+    public int write(In in, int len) throws IOException {
         int nowRead = in.read(buf, writePos, len);
-        writePos += len;
+
+        if (nowRead > 0)
+            writePos += nowRead;
+
         return nowRead;
     }
 
