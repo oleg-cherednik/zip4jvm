@@ -35,8 +35,16 @@ def testJavaVersion = Math.max((project.findProperty('test.java.version')
         ?: JavaVersion.current().majorVersion) as Integer, 11)
 
 // The published library keeps Java 8 bytecode compatibility.
+// NB: the bundled airlift zstd code (io.airlift.compress.zstd) references the
+// internal sun.misc.Unsafe API. javac's `--release` symbol files hide the
+// sun.* packages, so `options.release = 8` fails with
+// "package sun.misc does not exist". Use plain source/target compatibility
+// plus -XDignore.symbol.file: this resolves sun.misc against the running JDK
+// while still emitting Java 8 bytecode.
 compileJava {
-    options.release = 8
+    sourceCompatibility = 8
+    targetCompatibility = 8
+    options.compilerArgs += ['-XDignore.symbol.file']
 }
 
 compileTestJava {
@@ -76,7 +84,6 @@ dependencies {
 
     implementation 'org.slf4j:slf4j-api:2.0.18'
     implementation 'org.apache.commons:commons-compress:1.28.0'
-    implementation 'com.github.luben:zstd-jni:1.5.7-12'
     implementation 'org.tukaani:xz:1.12'
 
     testAnnotationProcessor "org.projectlombok:lombok:${property('lombok.version')}"
@@ -88,6 +95,7 @@ dependencies {
     testImplementation "net.sf.sevenzipjbinding:sevenzipjbinding:${property('sevenzipjbinding.version')}"
     testImplementation "net.sf.sevenzipjbinding:sevenzipjbinding-all-platforms:${property('sevenzipjbinding.version')}"
     testImplementation 'net.lingala.zip4j:zip4j:2.11.6'
+    testImplementation 'com.github.luben:zstd-jni:1.5.7-12'
     //noinspection VulnerableLibrariesLocal
     testImplementation('de.idyl:winzipaes:1.0.1') {
         exclude group: 'org.bouncycastle', module: 'bcprov-jdk16'

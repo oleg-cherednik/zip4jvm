@@ -37,6 +37,16 @@ public interface DataInput extends Marker, ReadBuffer {
 
     ByteOrder getByteOrder();
 
+    /**
+     * Retrieves amount of bytes available for read. If it returns negative
+     * value, it means that no information about it.
+     *
+     * @return if information exists, then positive amount of bytes
+     */
+    default long available() {
+        return -1;
+    }
+
     long getAbsOffs();
 
     int readByte();

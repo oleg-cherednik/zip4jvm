@@ -16,7 +16,6 @@
  */
 package ru.olegcherednik.zip4jvm.io.in.file.random;
 
-import ru.olegcherednik.zip4jvm.io.ByteOrder;
 import ru.olegcherednik.zip4jvm.model.src.SrcZip;
 import ru.olegcherednik.zip4jvm.utils.PathUtils;
 import ru.olegcherednik.zip4jvm.utils.quitely.Quietly;
@@ -34,7 +33,7 @@ import static ru.olegcherednik.zip4jvm.utils.ValidationUtils.requireZeroOrPositi
  * @author Oleg Cherednik
  * @since 10.11.2024
  */
-public class SolidRandomAccessDataInput extends BaseRandomAccessDataInput {
+public class SolidRandomAccessDataInput extends SrcZipRandomAccessDataInput {
 
     private final RandomAccessFile raf;
 
@@ -44,11 +43,6 @@ public class SolidRandomAccessDataInput extends BaseRandomAccessDataInput {
     }
 
     // ---------- DataInput ----------
-
-    @Override
-    public ByteOrder getByteOrder() {
-        return srcZip.getByteOrder();
-    }
 
     @Override
     public long getAbsOffs() {

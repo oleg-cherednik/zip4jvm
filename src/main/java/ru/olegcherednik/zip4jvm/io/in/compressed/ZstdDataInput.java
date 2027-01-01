@@ -16,11 +16,9 @@
  */
 package ru.olegcherednik.zip4jvm.io.in.compressed;
 
+import ru.olegcherednik.zip4jvm.compress.zstd.ZstdInputStream;
 import ru.olegcherednik.zip4jvm.io.in.DataInput;
-import ru.olegcherednik.zip4jvm.io.in.ReadBufferInputStream;
-import ru.olegcherednik.zip4jvm.utils.quitely.Quietly;
-
-import com.github.luben.zstd.ZstdInputStream;
+import ru.olegcherednik.zip4jvm.io.in.DataInputToInputStreamAdapter;
 
 import java.io.InputStream;
 
@@ -33,7 +31,7 @@ import java.io.InputStream;
 public final class ZstdDataInput extends CompressedDataInput {
 
     public static ZstdDataInput create(DataInput in) {
-        return Quietly.doRuntime(() -> new ZstdDataInput(createInputStream(in), in));
+        return new ZstdDataInput(createInputStream(in), in);
     }
 
     private ZstdDataInput(InputStream zstd, DataInput in) {
@@ -43,7 +41,7 @@ public final class ZstdDataInput extends CompressedDataInput {
     // ---------- static ----------
 
     private static ZstdInputStream createInputStream(DataInput in) {
-        return Quietly.doRuntime(() -> new ZstdInputStream(new ReadBufferInputStream(in)));
+        return new ZstdInputStream(new DataInputToInputStreamAdapter(in));
     }
 
 }
