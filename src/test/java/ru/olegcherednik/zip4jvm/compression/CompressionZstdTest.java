@@ -35,6 +35,7 @@ import ru.olegcherednik.zip4jvm.model.settings.ZipSettings;
 import com.github.luben.zstd.Zstd;
 import com.github.luben.zstd.ZstdCompressCtx;
 import org.apache.commons.io.IOUtils;
+import org.apache.commons.lang3.ArrayUtils;
 import org.testng.annotations.Test;
 
 import java.io.ByteArrayInputStream;
@@ -273,7 +274,7 @@ public class CompressionZstdTest extends BaseTest {
             data1[i] = (byte) (' ' + random.nextInt(90) % (1 + random.nextInt(90)));
 
         byte[] data2 = "zip4jvm zstd frame zip4jvm zstd frame".getBytes(StandardCharsets.UTF_8);
-        byte[] empty = new byte[0];
+        byte[] empty = ArrayUtils.EMPTY_BYTE_ARRAY;
 
         for (boolean checksum : new boolean[] { false, true }) {
             ByteArrayOutputStream input = new ByteArrayOutputStream();
