@@ -281,7 +281,7 @@ public class CompressionParameters {
         return strategy == Strategy.FAST && targetLength > 0;
     }
 
-    public static CompressionParameters compute(int compressionLevel, int inputSize) {
+    public static CompressionParameters compute(int compressionLevel, long inputSize) {
         CompressionParameters defaultParameters = getDefaultParameters(compressionLevel, inputSize);
 
         int targetLength = defaultParameters.targetLength;
@@ -300,7 +300,7 @@ public class CompressionParameters {
         long maxWindowResize = 1L << (MAX_WINDOW_LOG - 1);
         if (inputSize < maxWindowResize) {
             int hashSizeMin = 1 << MIN_HASH_LOG;
-            int inputSizeLog = (inputSize < hashSizeMin) ? MIN_HASH_LOG : highestBit(inputSize - 1) + 1;
+            int inputSizeLog = (inputSize < hashSizeMin) ? MIN_HASH_LOG : highestBit((int) inputSize - 1) + 1;
             if (windowLog > inputSizeLog) {
                 windowLog = inputSizeLog;
             }

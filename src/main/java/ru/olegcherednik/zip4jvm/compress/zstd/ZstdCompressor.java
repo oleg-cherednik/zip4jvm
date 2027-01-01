@@ -18,6 +18,7 @@ package ru.olegcherednik.zip4jvm.compress.zstd;
 
 import ru.olegcherednik.zip4jvm.compress.zstd.compress.CompressionParameters;
 import ru.olegcherednik.zip4jvm.compress.zstd.compress.ZstdFrameCompressor;
+import ru.olegcherednik.zip4jvm.compress.zstd.compress.ZstdFrameCompressorNew;
 
 import java.io.IOException;
 
@@ -40,7 +41,7 @@ public class ZstdCompressor {
     }
 
     public void compress1(In in, Out out) throws IOException {
-        new ZstdFrameCompressor(out, CompressionParameters.DEFAULT_COMPRESSION_LEVEL).compress(in);
+        new ZstdFrameCompressorNew(out, CompressionParameters.DEFAULT_COMPRESSION_LEVEL, in.available()).compress(in);
     }
 
 }

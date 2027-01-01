@@ -467,6 +467,8 @@ public class ZstdFrameDecompressor implements AutoCloseable {
         in.close();
     }
 
+    // ----------
+
     @SuppressWarnings({ "checkstyle:VariableDeclarationUsageDistance", "PMD.CloseResource" })
     private void decodeCompressedLiteralsBlock(LiteralsSectionHeader.CompressedTreeless header) throws IOException {
         assert header.isCompressedBlock() || header.isTreelessBlock();

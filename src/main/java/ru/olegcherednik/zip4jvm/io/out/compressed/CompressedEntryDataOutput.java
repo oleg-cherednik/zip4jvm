@@ -47,7 +47,7 @@ public class CompressedEntryDataOutput extends BaseDataOutput {
         if (compression == Compression.LZMA)
             return new LzmaEntryDataOutput(out, compressionLevel, entry.isLzmaEosMarker());
         if (compression == Compression.ZSTD)
-            return new ZstdEntryDataOutput(out, compressionLevel);
+            return new ZstdEntryDataOutput(out, compressionLevel, entry.getUncompressedSize());
 
         throw new CompressionWritingNotSupportedException(compression);
     }

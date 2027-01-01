@@ -58,7 +58,7 @@ public class FrameHeader {
         return new Builder().decode(in);
     }
 
-    public static FrameHeader createWith(int windowSize, int contentSize) {
+    public static FrameHeader createWith(int windowSize, long contentSize) {
         return new Builder().createWith(windowSize, contentSize);
     }
 
@@ -143,7 +143,7 @@ public class FrameHeader {
             return in.readQword();
         }
 
-        public FrameHeader createWith(int windowSize, int contentSize) {
+        public FrameHeader createWith(int windowSize, long contentSize) {
             FrameHeaderDescriptor frameHeaderDescriptor = createFrameHeaderDescriptor(windowSize, contentSize);
             WindowDescriptor windowDescriptor =
                     frameHeaderDescriptor.isSingleSegmentFlag() ? null : new WindowDescriptor(windowSize);
@@ -156,7 +156,7 @@ public class FrameHeader {
             return frameHeader;
         }
 
-        private static FrameHeaderDescriptor createFrameHeaderDescriptor(int windowSize, int contentSize) {
+        private static FrameHeaderDescriptor createFrameHeaderDescriptor(int windowSize, long contentSize) {
             int dictionaryIdFlag = 0;
             boolean contentChecksumFlag = true;
             boolean singleSegmentFlag = windowSize >= contentSize;
