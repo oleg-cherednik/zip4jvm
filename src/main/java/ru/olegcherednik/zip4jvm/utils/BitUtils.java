@@ -96,4 +96,16 @@ public final class BitUtils {
         return (byte) updateBits((int) val, bits, value);
     }
 
+    public static int getValue(int val, int bits) {
+        if (bits == 0)
+            return 0;
+
+        int n = Integer.numberOfTrailingZeros(bits);
+        return (val >>> n) & (bits >>> n);
+    }
+
+    public static int toBytes(int numberOfBits) {
+        return numberOfBits >>> 3;
+    }
+
 }

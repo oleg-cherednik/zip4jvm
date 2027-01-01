@@ -56,7 +56,7 @@ class FileHeaderBasedZipEntryBuilder {
     private final SrcZip srcZip;
     private final CharsetProvider charsetProvider;
 
-    public ZipEntry build() {
+    ZipEntry build() {
         boolean regularFile = ZipUtils.isRegularFile(fileHeader.getFileName());
         ZipEntry zipEntry = regularFile ? createRegularFileEntry() : createEmptyDirectoryEntry();
         zipEntry.setCrc32(fileHeader.getCrc32());
@@ -116,7 +116,7 @@ class FileHeaderBasedZipEntryBuilder {
         in = SizeCheckDataInput.uncompressedSize(zipEntry, in);
         in = ChecksumCheckDataInput.checksum(zipEntry, in);
 
-        return ReadBufferInputStream.create(in);
+        return new ReadBufferInputStream(in);
     }
 
     private DataInput createDataInput(ZipEntry zipEntry) {

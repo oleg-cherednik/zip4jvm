@@ -123,8 +123,8 @@ public class UnzipExtractEngine {
 
         if (Files.exists(file)) {
             // TODO attributes for directory should be set at the end (under Posix, it could have less privileges)
-            setFileAttributes(file, zipEntry);
             setFileLastModifiedTime(file, zipEntry);
+            setFileAttributes(file, zipEntry);
         }
     }
 

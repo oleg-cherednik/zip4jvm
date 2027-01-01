@@ -19,9 +19,10 @@ package ru.olegcherednik.zip4jvm.io.in.encrypted;
 import ru.olegcherednik.zip4jvm.crypto.Decoder;
 import ru.olegcherednik.zip4jvm.io.in.BaseRealDataInput;
 import ru.olegcherednik.zip4jvm.io.in.DataInput;
-import ru.olegcherednik.zip4jvm.utils.ValidationUtils;
 
 import org.apache.commons.io.IOUtils;
+
+import static ru.olegcherednik.zip4jvm.utils.ValidationUtils.requireZeroOrPositive;
 
 /**
  * @author Oleg Cherednik
@@ -53,7 +54,7 @@ public class EncryptedDataInput extends BaseRealDataInput {
 
     @Override
     public long skip(long bytes) {
-        ValidationUtils.requireZeroOrPositive(bytes, "skip.bytes");
+        requireZeroOrPositive(bytes, "skip.bytes");
         return in.skip(bytes);
     }
 
@@ -97,7 +98,7 @@ public class EncryptedDataInput extends BaseRealDataInput {
         private int lo;
         private int hi;
 
-        public BatchRead(int batchSize, long encryptedSize, Decoder decoder, DataInput in) {
+        BatchRead(int batchSize, long encryptedSize, Decoder decoder, DataInput in) {
             super(decoder, in, encryptedSize < 0 ? Integer.MAX_VALUE : encryptedSize);
             batch = new byte[batchSize];
         }
@@ -120,8 +121,11 @@ public class EncryptedDataInput extends BaseRealDataInput {
 
             int res = 0;
 
-            for (; lo < hi && len > 0; available--, res++, len--)
-                buf[offs++] = batch[lo++];
+            for (; lo < hi && len > 0; available--, res++, len--) {
+                buf[offs] = batch[lo];
+                offs++;
+                lo++;
+            }
 
             return res;
         }
@@ -138,7 +142,7 @@ public class EncryptedDataInput extends BaseRealDataInput {
 
         @Override
         public long skip(long bytes) {
-            ValidationUtils.requireZeroOrPositive(bytes, "skip.bytes");
+            requireZeroOrPositive(bytes, "skip.bytes");
 
             int skipped = 0;
 

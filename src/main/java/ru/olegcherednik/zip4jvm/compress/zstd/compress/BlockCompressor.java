@@ -14,19 +14,13 @@
  * specific language governing permissions and limitations
  * under the License.
  */
-package ru.olegcherednik.zip4jvm.assertj;
+package ru.olegcherednik.zip4jvm.compress.zstd.compress;
 
-import org.assertj.core.api.PathAssert;
+import ru.olegcherednik.zip4jvm.compress.zstd.io.RandomAccess;
 
-import java.nio.file.Path;
+@FunctionalInterface
+interface BlockCompressor {
 
-/**
- * @author Oleg Cherednik
- * @since 13.11.2019
- */
-public class PathExtAssert extends PathAssert {
+    int compressBlock(RandomAccess in, CompressionContext context);
 
-    public PathExtAssert(Path actual) {
-        super(actual);
-    }
 }
