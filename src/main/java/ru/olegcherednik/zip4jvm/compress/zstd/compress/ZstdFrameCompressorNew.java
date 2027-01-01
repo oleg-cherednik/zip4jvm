@@ -90,11 +90,11 @@ public class ZstdFrameCompressorNew implements AutoCloseable {
         }
     }
 
-    private int writeNextDataBlock(In in) throws IOException {
+    public int writeNextDataBlock(In in) throws IOException {
         return writeNextDataBlock(in, parameters.getBlockSize(), false);
     }
 
-    private int writeTail(In in) throws IOException {
+    public int writeTail(In in) throws IOException {
         return writeNextDataBlock(in, in.available(), true);
     }
 

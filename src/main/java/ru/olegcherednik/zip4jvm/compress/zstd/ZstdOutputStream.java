@@ -40,8 +40,6 @@ import java.io.OutputStream;
 public class ZstdOutputStream extends OutputStream {
 
     private final OutputStream out;
-    private final long uncompressedSize;
-    private final CompressionParameters parameters;
     private final SlideWindowByteArrayRandomAccessNew rai;
     private final ZstdFrameCompressorNew compressor;
 
@@ -51,8 +49,8 @@ public class ZstdOutputStream extends OutputStream {
 
     public ZstdOutputStream(OutputStream out, long uncompressedSize) {
         this.out = out;
-        this.uncompressedSize = uncompressedSize;
-        parameters = CompressionParameters.compute(CompressionParameters.DEFAULT_COMPRESSION_LEVEL, uncompressedSize);
+        CompressionParameters parameters =
+                CompressionParameters.compute(CompressionParameters.DEFAULT_COMPRESSION_LEVEL, uncompressedSize);
         rai = new SlideWindowByteArrayRandomAccessNew(parameters.getWindowSize(), parameters.getBlockSize());
         rao = new ByteArrayRandomAccess(new ZstdCompressor().maxCompressedLength((int) uncompressedSize));
         context = new CompressionContext(parameters, uncompressedSize);
@@ -67,7 +65,7 @@ public class ZstdOutputStream extends OutputStream {
 
     @Override
     public void write(int b) throws IOException {
-        if (baos.size() == parameters.getBlockSize())
+        if (baos.size() == rai.getBlockSize())
             foo();
 
         baos.write(b);
@@ -82,7 +80,18 @@ public class ZstdOutputStream extends OutputStream {
         In in = new InputStreamToInAdapter(new ByteArrayInputStream(input));
         XXHash64In xxIn = new XXHash64In(in);
 
-        compressor.compress(xxIn);
+        while (xxIn.available() > 0) {
+            if (xxIn.available() >= rai.getBlockSize()) {
+                int nowRead = compressor.writeNextDataBlock(xxIn);
+
+                if (nowRead == IOUtils.EOF)
+                    break;
+            } else {
+                compressor.writeTail(xxIn);
+                break;
+            }
+        }
+
         compressor.close(xxIn);
 
         int len = rao.getOffs();
