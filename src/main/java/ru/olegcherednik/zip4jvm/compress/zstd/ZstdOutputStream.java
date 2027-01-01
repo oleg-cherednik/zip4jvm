@@ -24,7 +24,6 @@ import ru.olegcherednik.zip4jvm.compress.zstd.compress.ZstdFrameCompressorNew;
 import ru.olegcherednik.zip4jvm.compress.zstd.io.ByteArrayRandomAccess;
 import ru.olegcherednik.zip4jvm.compress.zstd.io.RandomAccess;
 import ru.olegcherednik.zip4jvm.compress.zstd.io.SlideWindowByteArrayRandomAccessNew;
-import ru.olegcherednik.zip4jvm.compress.zstd.io.XXHash64In;
 
 import org.apache.commons.io.IOUtils;
 
@@ -59,18 +58,10 @@ public class ZstdOutputStream extends OutputStream {
         compressor = new ZstdFrameCompressorNew(rao, parameters, rai, context, uncompressedSize);
     }
 
-    private void foo() {
-
-    }
-
     // ---------- OutputStream ----------
 
     @Override
     public void write(int b) throws IOException {
-        if (baos.size() >= rai.getBlockSize()) {
-            foo();
-        }
-
         xxHash64.update(b);
         baos.write(b);
 
@@ -89,19 +80,7 @@ public class ZstdOutputStream extends OutputStream {
         byte[] input = baos.toByteArray();
 
         In in = new InputStreamToInAdapter(new ByteArrayInputStream(input));
-
-        while (in.available() > 0) {
-            if (in.available() >= rai.getBlockSize()) {
-                int nowRead = compressor.writeNextDataBlock(in);
-
-                if (nowRead == IOUtils.EOF)
-                    break;
-            } else {
-                compressor.writeTail(in);
-                break;
-            }
-        }
-
+        compressor.writeTail(in);
         compressor.close(xxHash64.getValue());
 
         int len = rao.getOffs();
