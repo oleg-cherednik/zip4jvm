@@ -17,6 +17,7 @@
 
 package ru.olegcherednik.zip4jvm.compress.zstd;
 
+import ru.olegcherednik.zip4jvm.compress.zstd.compress.CompressionContext;
 import ru.olegcherednik.zip4jvm.compress.zstd.compress.CompressionParameters;
 import ru.olegcherednik.zip4jvm.compress.zstd.compress.ZstdFrameCompressorNew;
 import ru.olegcherednik.zip4jvm.compress.zstd.io.ByteArrayRandomAccess;
@@ -45,6 +46,7 @@ public class ZstdOutputStream extends OutputStream {
     private final ZstdFrameCompressorNew compressor;
 
     private final RandomAccess rao;
+    private final CompressionContext context;
     private final ByteArrayOutputStream baos = new ByteArrayOutputStream();
 
     public ZstdOutputStream(OutputStream out, long uncompressedSize) {
@@ -53,7 +55,8 @@ public class ZstdOutputStream extends OutputStream {
         parameters = CompressionParameters.compute(CompressionParameters.DEFAULT_COMPRESSION_LEVEL, uncompressedSize);
         rai = new SlideWindowByteArrayRandomAccessNew(parameters.getWindowSize(), parameters.getBlockSize());
         rao = new ByteArrayRandomAccess(new ZstdCompressor().maxCompressedLength((int) uncompressedSize));
-        compressor = new ZstdFrameCompressorNew(rao, parameters, rai, uncompressedSize);
+        context = new CompressionContext(parameters, uncompressedSize);
+        compressor = new ZstdFrameCompressorNew(rao, parameters, rai, context, uncompressedSize);
     }
 
     private void foo() {
