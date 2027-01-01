@@ -99,12 +99,6 @@ public class ZstdFrameCompressorNew implements AutoCloseable {
     }
 
     private int writeNextDataBlock(In in, int want, boolean lastBlock) throws IOException {
-        if (doInitFrame) {
-            writeMagic();
-            writeFrameHeader(frameHeader);
-            doInitFrame = false;
-        }
-
         int read = rai.fill(in, want);
 
         if (read <= 0)
@@ -112,14 +106,16 @@ public class ZstdFrameCompressorNew implements AutoCloseable {
 
         writeNext(read, lastBlock);
 
-        int delta = rai.slide();
-        if (delta > 0)
-            context.blockCompressionState.rebase(delta);
-
         return read;
     }
 
     private void writeNext(int size, boolean lastBlock) throws IOException {
+        if (doInitFrame) {
+            writeMagic();
+            writeFrameHeader(frameHeader);
+            doInitFrame = false;
+        }
+
         BlockHeader blockHeader = new BlockHeader();
         blockHeader.setLastBlock(lastBlock);
         rao.reset();
@@ -144,6 +140,10 @@ public class ZstdFrameCompressorNew implements AutoCloseable {
             out.copyMemory(rao.getOutForCopy());
         else
             out.copyMemory(rai, size);
+
+        int delta = rai.slide();
+        if (delta > 0)
+            context.blockCompressionState.rebase(delta);
     }
 
     private void writeChecksum(long checksum, FrameHeader frameHeader) {
