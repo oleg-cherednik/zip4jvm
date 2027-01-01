@@ -73,6 +73,13 @@ public class ZstdOutputStream extends OutputStream {
 
         xxHash64.update(b);
         baos.write(b);
+
+        if (baos.size() >= rai.getBlockSize()) {
+            byte[] input = baos.toByteArray();
+            In in = new InputStreamToInAdapter(new ByteArrayInputStream(input));
+            compressor.writeNextDataBlock(in);
+            baos.reset();
+        }
     }
 
     // ---------- AutoCloseable ----------
