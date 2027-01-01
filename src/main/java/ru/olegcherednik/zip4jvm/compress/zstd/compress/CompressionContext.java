@@ -34,8 +34,8 @@ public class CompressionContext {
     public final BlockCompressionState blockCompressionState;
     public final CompressionParameters parameters;
 
-    public CompressionContext(CompressionParameters parameters, int inputSize) {
-        int windowSize = Math.max(1, Math.min(parameters.getWindowSize(), inputSize));
+    public CompressionContext(CompressionParameters parameters, long inputSize) {
+        int windowSize = Math.max(1, (int) Math.min(parameters.getWindowSize(), inputSize));
         int blockSize = Math.min(MAX_BLOCK_SIZE, windowSize);
         int divider = parameters.getSearchLength() == 3 ? 3 : 4;
         int maxSequences = blockSize / divider;
