@@ -42,13 +42,22 @@ public class ZstdFrameCompressor {
     public void compress(In in1) throws IOException {
         XXHash64In xxIn = new XXHash64In(in1);
         CompressionParameters parameters = CompressionParameters.compute(compressionLevel, xxIn.available());
+        FrameHeader frameHeader = FrameHeader.createWith(parameters.getWindowSize(), xxIn.available());
 
-        writeMagic(out);
-        FrameHeader frameHeader = writeFrameHeader(parameters, xxIn.available());
+        writeMagic();
+        writeFrameHeader(frameHeader);
         compressFrame(xxIn, parameters);
 
         if (frameHeader.isHasChecksum())
             writeChecksum(out, xxIn.getChecksum(), frameHeader);
+    }
+
+    private void writeMagic() {
+        out.writeDword(MAGIC_NUMBER);
+    }
+
+    private void writeFrameHeader(FrameHeader frameHeader) {
+        frameHeader.encode(out);
     }
 
     @SuppressWarnings("PMD.CloseResource")
@@ -96,16 +105,6 @@ public class ZstdFrameCompressor {
 
             remaining -= read;
         }
-    }
-
-    private static void writeMagic(Out out) {
-        out.writeDword(MAGIC_NUMBER);
-    }
-
-    private FrameHeader writeFrameHeader(CompressionParameters parameters, int contentSize) {
-        FrameHeader frameHeader = FrameHeader.createWith(parameters.getWindowSize(), contentSize);
-        frameHeader.encode(out);
-        return frameHeader;
     }
 
     private static void writeChecksum(Out out, long checksum, FrameHeader frameHeader) {
