@@ -83,15 +83,10 @@ public class ZstdFrameCompressorNew implements AutoCloseable {
         frameHeader.encode(out);
     }
 
-    @SuppressWarnings("PMD.CloseResource")
     private void compressFrame(In in) throws IOException {
         int remaining = in.available();
 
         while (remaining > 0) {
-            int delta = rai.slide();
-            if (delta > 0)
-                context.blockCompressionState.rebase(delta);
-
             int nowRead = writeNextDataBlock(in, remaining);
 
             if (nowRead == IOUtils.EOF)
@@ -102,6 +97,10 @@ public class ZstdFrameCompressorNew implements AutoCloseable {
     }
 
     public int writeNextDataBlock(In in, int remaining) throws IOException {
+        int delta = rai.slide();
+        if (delta > 0)
+            context.blockCompressionState.rebase(delta);
+
         int read = rai.fill(in, Math.min(parameters.getBlockSize(), remaining));
 
         if (read <= 0)
