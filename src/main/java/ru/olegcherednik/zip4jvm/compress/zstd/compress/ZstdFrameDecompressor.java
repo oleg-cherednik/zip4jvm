@@ -45,7 +45,7 @@ import static ru.olegcherednik.zip4jvm.compress.zstd.model.Util.verify;
 @RequiredArgsConstructor
 public class ZstdFrameDecompressor implements AutoCloseable {
 
-    private static final int V07_MAGIC_NUMBER = 0xFD2FB527;
+    private static final long V07_MAGIC_NUMBER = 0xFD2FB527L;
     private static final String INPUT_CORRUPTED = "Input is corrupted";
 
     private static final int[] LITERALS_LENGTH_BASE = {
@@ -225,8 +225,8 @@ public class ZstdFrameDecompressor implements AutoCloseable {
 
         verify(blockSize <= slideWindow.available(), INPUT_CORRUPTED);
 
-        int nowRead = slideWindow.write(in, blockSize);
-        verify(nowRead == blockSize, INPUT_CORRUPTED);
+        int nowWrite = slideWindow.write(in, blockSize);
+        verify(nowWrite == blockSize, INPUT_CORRUPTED);
     }
 
     private void decodeRleBlock(int blockSize, SlideWindow slideWindow) {
@@ -339,7 +339,6 @@ public class ZstdFrameDecompressor implements AutoCloseable {
                 int matchLengthCode = curTs.matchLength.symbol[matchLengthState];
                 int matchLengthBits = MATCH_LENGTH_BITS[matchLengthCode];
 
-
                 // additional bits are read in order: Offset, Match_Length, Literals_Length
                 // https://www.rfc-editor.org/rfc/rfc8878.html#section-3.1.1.3.2.1.2
 
@@ -416,7 +415,6 @@ public class ZstdFrameDecompressor implements AutoCloseable {
                 // NOTE: the spec does it only if it is not the last sequence; here states are updated always (values
                 // are not used after the last sequence), and it is not verified that the bitstream is fully consumed
                 int numberOfBits;
-
 
                 numberOfBits = curTs.literalsLength.numberOfBits[literalsLengthState];
                 literalsLengthState = curTs.literalsLength.newState[literalsLengthState]
@@ -507,11 +505,10 @@ public class ZstdFrameDecompressor implements AutoCloseable {
     }
 
     private void verifyMagic() {
-        // readDword is unsigned. Casting to int sign-extends 0xFD2FB528 and it no longer matches MAGIC_NUMBER.
-        long magic = in.readDword() & 0xFFFF_FFFFL;
+        long magic = in.readDword();
 
         if (magic != MAGIC_NUMBER) {
-            if (magic == (V07_MAGIC_NUMBER & 0xFFFF_FFFFL))
+            if (magic == V07_MAGIC_NUMBER)
                 throw new RuntimeException("Data encoded in unsupported ZSTD v0.7 format");
 
             throw new RuntimeException("Invalid magic prefix: " + Long.toHexString(magic));

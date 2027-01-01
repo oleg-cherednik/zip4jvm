@@ -134,9 +134,9 @@ public class SlideWindow {
         return nowRead;
     }
 
-    public void write(byte[] literalsBase, int literalsAddress, int literalsLength) {
-        System.arraycopy(literalsBase, literalsAddress, buf, writePos, literalsLength);
-        writePos += literalsLength;
+    public void write(byte[] buf, int offs, int len) {
+        System.arraycopy(buf, offs, this.buf, writePos, len);
+        writePos += len;
     }
 
     public void fill(In in, int len) {
