@@ -26,35 +26,34 @@ import ru.olegcherednik.zip4jvm.compress.zstd.model.BlockHeader;
 import ru.olegcherednik.zip4jvm.compress.zstd.model.FrameHeader;
 import ru.olegcherednik.zip4jvm.compress.zstd.seq.SequenceEncoder;
 
+import lombok.RequiredArgsConstructor;
+
 import java.io.IOException;
 
 import static ru.olegcherednik.zip4jvm.compress.zstd.model.Constants.MAGIC_NUMBER;
 import static ru.olegcherednik.zip4jvm.compress.zstd.model.Constants.MIN_BLOCK_SIZE;
 
+@RequiredArgsConstructor
 public class ZstdFrameCompressor {
 
-    private final XXHash64In in;
+    private final Out out;
     private final int compressionLevel;
 
-    public ZstdFrameCompressor(In in, int compressionLevel) {
-        this.in = new XXHash64In(in);
-        this.compressionLevel = compressionLevel;
-    }
-
-    public void compress(Out out) throws IOException {
-        int contentSize = in.available();
+    public void compress(In in1) throws IOException {
+        XXHash64In xxIn = new XXHash64In(in1);
+        int contentSize = xxIn.available();
         CompressionParameters parameters = CompressionParameters.compute(compressionLevel, contentSize);
 
         writeMagic(out);
-        FrameHeader frameHeader = writeFrameHeader(out, parameters, contentSize);
-        compressFrame(out, parameters, contentSize);
+        FrameHeader frameHeader = writeFrameHeader(parameters, contentSize);
+        compressFrame(xxIn, parameters, contentSize);
 
         if (frameHeader.isHasChecksum())
-            writeChecksum(out, in.getChecksum(), frameHeader);
+            writeChecksum(out, xxIn.getChecksum(), frameHeader);
     }
 
     @SuppressWarnings("PMD.CloseResource")
-    private void compressFrame(Out out, CompressionParameters parameters, int contentSize) throws IOException {
+    private void compressFrame(In in, CompressionParameters parameters, int contentSize) throws IOException {
         int remaining = contentSize;
 
         CompressionContext context = new CompressionContext(parameters, contentSize);
@@ -104,7 +103,7 @@ public class ZstdFrameCompressor {
         out.writeDword(MAGIC_NUMBER);
     }
 
-    private static FrameHeader writeFrameHeader(Out out, CompressionParameters parameters, int contentSize) {
+    private FrameHeader writeFrameHeader(CompressionParameters parameters, int contentSize) {
         FrameHeader frameHeader = FrameHeader.createWith(parameters.getWindowSize(), contentSize);
         frameHeader.encode(out);
         return frameHeader;
