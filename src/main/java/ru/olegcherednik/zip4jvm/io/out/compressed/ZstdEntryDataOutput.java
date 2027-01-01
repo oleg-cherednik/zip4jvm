@@ -16,19 +16,11 @@
  */
 package ru.olegcherednik.zip4jvm.io.out.compressed;
 
-import ru.olegcherednik.zip4jvm.compress.zstd.InputStreamToInAdapter;
-import ru.olegcherednik.zip4jvm.compress.zstd.ZstdCompressor;
-import ru.olegcherednik.zip4jvm.compress.zstd.io.ByteArrayRandomAccess;
-import ru.olegcherednik.zip4jvm.compress.zstd.io.RandomAccess;
+import ru.olegcherednik.zip4jvm.compress.zstd.ZstdOutputStream;
 import ru.olegcherednik.zip4jvm.io.out.DataOutput;
+import ru.olegcherednik.zip4jvm.io.out.DataOutputOutputStream;
 import ru.olegcherednik.zip4jvm.model.settings.CompressionLevelEnum;
-import ru.olegcherednik.zip4jvm.utils.ThreadLocalBuffer;
 import ru.olegcherednik.zip4jvm.utils.quitely.Quietly;
-
-import org.apache.commons.io.IOUtils;
-
-import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
 
 /**
  * @author Oleg Cherednik
@@ -36,43 +28,25 @@ import java.io.ByteArrayOutputStream;
  */
 final class ZstdEntryDataOutput extends CompressedEntryDataOutput {
 
-    private final ByteArrayOutputStream baos = new ByteArrayOutputStream();
+    private final ZstdOutputStream zstd;
 
     ZstdEntryDataOutput(DataOutput out, CompressionLevelEnum compressionLevel) {
         super(out);
+        zstd = new ZstdOutputStream(DataOutputOutputStream.createUnseasonable(out));
     }
 
     // ---------- WriteBuffer ----------
 
     @Override
     public void write(int b) {
-        baos.write(b);
+        Quietly.doRuntime(() -> zstd.write(b));
     }
 
     // ---------- AutoCloseable ----------
 
     @Override
-    @SuppressWarnings("PMD.CloseResource")
     public void close() {
-        ZstdCompressor compressor = new ZstdCompressor();
-        byte[] input = baos.toByteArray();
-
-        RandomAccess rao = new ByteArrayRandomAccess(compressor.maxCompressedLength(input.length));
-        Quietly.doRuntime(() -> compressor.compress(new InputStreamToInAdapter(new ByteArrayInputStream(input)), rao));
-
-        int len = rao.getOffs();
-        rao.setOffs(0);
-
-        while (rao.getOffs() < len) {
-            byte[] buf = ThreadLocalBuffer.getOne();
-            int readNow = Quietly.doRuntime(() -> rao.read(buf, 0, buf.length));
-
-            if (readNow == IOUtils.EOF)
-                break;
-
-            out.write(buf, 0, readNow);
-        }
-
+        Quietly.doRuntime(zstd::close);
         super.close();
     }
 
