@@ -21,6 +21,7 @@ import ru.olegcherednik.zip4jvm.compress.zstd.Out;
 import ru.olegcherednik.zip4jvm.compress.zstd.io.ByteArrayRandomAccess;
 import ru.olegcherednik.zip4jvm.compress.zstd.io.RandomAccess;
 import ru.olegcherednik.zip4jvm.compress.zstd.io.SlideWindowByteArrayRandomAccess;
+import ru.olegcherednik.zip4jvm.compress.zstd.io.SlideWindowByteArrayRandomAccessNew;
 import ru.olegcherednik.zip4jvm.compress.zstd.io.XXHash64In;
 import ru.olegcherednik.zip4jvm.compress.zstd.model.BlockHeader;
 import ru.olegcherednik.zip4jvm.compress.zstd.model.FrameHeader;
@@ -43,7 +44,7 @@ public class ZstdFrameCompressorNew implements AutoCloseable {
     private final CompressionContext context;
     // a block is compressed into this buffer first; it is copied to out only when the block is really compressed
     private final ByteArrayRandomAccess rao;
-    private final SlideWindowByteArrayRandomAccess rai;
+    private final SlideWindowByteArrayRandomAccessNew rai;
     private boolean doInitFrame = true;
 
     public ZstdFrameCompressorNew(Out out, int compressionLevel, long uncompressedSize) {
@@ -52,7 +53,7 @@ public class ZstdFrameCompressorNew implements AutoCloseable {
         frameHeader = FrameHeader.createWith(parameters.getWindowSize(), uncompressedSize);
         context = new CompressionContext(parameters, uncompressedSize);
         rao = new ByteArrayRandomAccess(parameters.getBlockSize());
-        rai = new SlideWindowByteArrayRandomAccess(parameters.getWindowSize(), parameters.getBlockSize());
+        rai = new SlideWindowByteArrayRandomAccessNew(parameters.getWindowSize(), parameters.getBlockSize());
     }
 
     public void compress(XXHash64In in) throws IOException {
