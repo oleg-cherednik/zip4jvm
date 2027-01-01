@@ -287,7 +287,6 @@ public class ZstdFrameDecompressor implements AutoCloseable {
     private void decompressSequences(long inputLimit, SlideWindow slideWindow) throws IOException {
         final int outputLimit = slideWindow.getBlockOutputLimit();
 
-        int curOutOffs = slideWindow.getPos();
         // current read position in the decoded literals (Literals_Section content)
         int literalsAddress = 0;
 
@@ -436,7 +435,7 @@ public class ZstdFrameDecompressor implements AutoCloseable {
                 // 2. copy match_length bytes from 'offset' bytes back (counted from the position after literals);
                 //    the source may overlap the destination when offset < match_length
                 // https://www.rfc-editor.org/rfc/rfc8878.html#section-3.1.1.4
-                final int literalOutputLimit = curOutOffs + literalsLength;
+                final int literalOutputLimit = slideWindow.getPos() + literalsLength;
                 final int matchOutputLimit = literalOutputLimit + matchLength;
 
                 int literalEnd = literalsAddress + literalsLength;
@@ -446,13 +445,11 @@ public class ZstdFrameDecompressor implements AutoCloseable {
                 // NOTE: offset is checked only against the start of the window, i.e. the oldest kept byte; it could
                 // be a bit more than Window_Size until the window is slid
                 // https://www.rfc-editor.org/rfc/rfc8878.html#section-3.1.1.1.1
-                int matchAddress = literalOutputLimit - offset;
-                verify(offset > 0 && matchAddress >= 0, INPUT_CORRUPTED);
+                verify(offset > 0 && offset <= literalOutputLimit, INPUT_CORRUPTED);
 
-                slideWindow.write(literalsBase, literalsAddress, curOutOffs, literalsLength);
-                slideWindow.copyMatch(matchAddress, literalOutputLimit, matchLength);
+                slideWindow.write(literalsBase, literalsAddress, literalsLength);
+                slideWindow.copyMatch(offset, matchLength);
 
-                curOutOffs = matchOutputLimit;
                 literalsAddress = literalEnd;
             }
         }
@@ -461,9 +458,8 @@ public class ZstdFrameDecompressor implements AutoCloseable {
         // https://www.rfc-editor.org/rfc/rfc8878.html#section-3.1.1.3.2
         // https://www.rfc-editor.org/rfc/rfc8878.html#section-3.1.1.4
         int lastLiteralsLength = literalsLimit - literalsAddress;
-        verify(curOutOffs + lastLiteralsLength <= outputLimit, INPUT_CORRUPTED);
-        slideWindow.write(literalsBase, literalsAddress, curOutOffs, lastLiteralsLength);
-        slideWindow.setPos(curOutOffs + lastLiteralsLength);
+        verify(slideWindow.getPos() + lastLiteralsLength <= outputLimit, INPUT_CORRUPTED);
+        slideWindow.write(literalsBase, literalsAddress, lastLiteralsLength);
     }
 
     // ---------- Closeable ----------

@@ -20,7 +20,6 @@ import ru.olegcherednik.zip4jvm.compress.zstd.In;
 
 import lombok.AccessLevel;
 import lombok.Getter;
-import lombok.Setter;
 import org.apache.commons.lang3.ArrayUtils;
 
 import java.io.IOException;
@@ -51,7 +50,6 @@ public class SlideWindow {
     private byte[] buf = ArrayUtils.EMPTY_BYTE_ARRAY;
     private int capacity;
     // next write position in buf
-    @Setter
     private int pos;
     private int windowSize;
     // Block_Maximum_Size = min(Window_Size, 128 KB)
@@ -94,12 +92,12 @@ public class SlideWindow {
     }
 
     /**
-     * Copies {@code length} bytes from {@code lo} to {@code hi} within the
-     * {@link #buf} (LZ77 match). The source may overlap the destination
-     * ({@code hi - lo < length}): then the output repeats with period
-     * {@code hi - lo}.
+     * Appends an LZ77 match starting {@code offset} bytes before the current position.
+     * Overlapping matches repeat the pattern every {@code offset} bytes.
      */
-    public void copyMatch(int lo, int hi, int length) {
+    public void copyMatch(int offset, int length) {
+        int lo = pos - offset;
+        int hi = pos;
         int remaining = length;
 
         while (remaining > 0) {
@@ -110,6 +108,8 @@ public class SlideWindow {
             hi += bytes;
             remaining -= bytes;
         }
+
+        pos = hi;
     }
 
     public int readByte(int offs) {
@@ -122,8 +122,9 @@ public class SlideWindow {
         return nowRead;
     }
 
-    public void write(byte[] literalsBase, int literalsAddress, int curOutOffs, int literalsLength) {
-        System.arraycopy(literalsBase, literalsAddress, buf, curOutOffs, literalsLength);
+    public void write(byte[] literalsBase, int literalsAddress, int literalsLength) {
+        System.arraycopy(literalsBase, literalsAddress, buf, pos, literalsLength);
+        pos += literalsLength;
     }
 
     public void fill(In in, int len) {
