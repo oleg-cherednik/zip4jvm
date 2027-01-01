@@ -105,16 +105,16 @@ public class ZstdFrameCompressorNew implements AutoCloseable {
             doInitFrame = false;
         }
 
-        int delta = rai.slide();
-        if (delta > 0)
-            context.blockCompressionState.rebase(delta);
-
         int read = rai.fill(in, want);
 
         if (read <= 0)
             return IOUtils.EOF;
 
         writeNext(read, lastBlock);
+
+        int delta = rai.slide();
+        if (delta > 0)
+            context.blockCompressionState.rebase(delta);
 
         return read;
     }
