@@ -19,6 +19,7 @@ package ru.olegcherednik.zip4jvm.compress.zstd;
 
 import ru.olegcherednik.zip4jvm.compress.zstd.compress.CompressionContext;
 import ru.olegcherednik.zip4jvm.compress.zstd.compress.CompressionParameters;
+import ru.olegcherednik.zip4jvm.compress.zstd.compress.XXHash64;
 import ru.olegcherednik.zip4jvm.compress.zstd.compress.ZstdFrameCompressorNew;
 import ru.olegcherednik.zip4jvm.compress.zstd.io.ByteArrayRandomAccess;
 import ru.olegcherednik.zip4jvm.compress.zstd.io.RandomAccess;
@@ -45,6 +46,7 @@ public class ZstdOutputStream extends OutputStream {
 
     private final RandomAccess rao;
     private final CompressionContext context;
+    private final XXHash64 xxHash64 = new XXHash64();
     private final ByteArrayOutputStream baos = new ByteArrayOutputStream();
 
     public ZstdOutputStream(OutputStream out, long uncompressedSize) {
@@ -65,9 +67,11 @@ public class ZstdOutputStream extends OutputStream {
 
     @Override
     public void write(int b) throws IOException {
-        if (baos.size() == rai.getBlockSize())
+        if (baos.size() >= rai.getBlockSize()) {
             foo();
+        }
 
+        xxHash64.update(b);
         baos.write(b);
     }
 
@@ -78,21 +82,20 @@ public class ZstdOutputStream extends OutputStream {
         byte[] input = baos.toByteArray();
 
         In in = new InputStreamToInAdapter(new ByteArrayInputStream(input));
-        XXHash64In xxIn = new XXHash64In(in);
 
-        while (xxIn.available() > 0) {
-            if (xxIn.available() >= rai.getBlockSize()) {
-                int nowRead = compressor.writeNextDataBlock(xxIn);
+        while (in.available() > 0) {
+            if (in.available() >= rai.getBlockSize()) {
+                int nowRead = compressor.writeNextDataBlock(in);
 
                 if (nowRead == IOUtils.EOF)
                     break;
             } else {
-                compressor.writeTail(xxIn);
+                compressor.writeTail(in);
                 break;
             }
         }
 
-        compressor.close(xxIn);
+        compressor.close(xxHash64.getValue());
 
         int len = rao.getOffs();
         rao.setOffs(0);

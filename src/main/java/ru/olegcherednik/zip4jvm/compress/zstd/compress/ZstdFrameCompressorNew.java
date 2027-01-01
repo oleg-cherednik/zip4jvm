@@ -59,9 +59,9 @@ public class ZstdFrameCompressorNew implements AutoCloseable {
         rao = new ByteArrayRandomAccess(parameters.getBlockSize());
     }
 
-    public void close(XXHash64In in) {
+    public void close(long checksum) {
         if (frameHeader.isHasChecksum())
-            writeChecksum(in.getChecksum(), frameHeader);
+            writeChecksum(checksum, frameHeader);
     }
 
     private void writeMagic() {
