@@ -67,13 +67,13 @@ public class InputStreamToInAdapter extends FilterInputStream implements In {
     }
 
     @Override
-    public void mark(int readLimit) {
+    public synchronized void mark(int readLimit) {
         super.mark(readLimit);
         markPos = pos;
     }
 
     @Override
-    public void reset() throws IOException {
+    public synchronized void reset() throws IOException {
         super.reset();
         pos = markPos;
     }

@@ -20,11 +20,7 @@ package ru.olegcherednik.zip4jvm.compress.zstd;
 import ru.olegcherednik.zip4jvm.compress.zstd.compress.CompressionParameters;
 import ru.olegcherednik.zip4jvm.compress.zstd.compress.XXHash64;
 import ru.olegcherednik.zip4jvm.compress.zstd.compress.ZstdFrameCompressorNew;
-import ru.olegcherednik.zip4jvm.compress.zstd.io.ByteArrayRandomAccess;
-import ru.olegcherednik.zip4jvm.compress.zstd.io.RandomAccess;
 import ru.olegcherednik.zip4jvm.compress.zstd.io.SlideWindowByteArrayRandomAccessNew;
-
-import org.apache.commons.io.IOUtils;
 
 import java.io.IOException;
 import java.io.OutputStream;
@@ -35,20 +31,19 @@ import java.io.OutputStream;
  */
 public class ZstdOutputStream extends OutputStream {
 
-    private final OutputStream out;
     private final SlideWindowByteArrayRandomAccessNew rai;
     private final ZstdFrameCompressorNew compressor;
-
-    private final RandomAccess rao;
     private final XXHash64 xxHash64 = new XXHash64();
 
-    public ZstdOutputStream(OutputStream out, long uncompressedSize) {
-        this.out = out;
+    public ZstdOutputStream(OutputStream os, long uncompressedSize) {
+        this((Out) new OutputStreamToOutAdapter(os), uncompressedSize);
+    }
+
+    public ZstdOutputStream(Out out, long uncompressedSize) {
         CompressionParameters parameters =
                 CompressionParameters.compute(CompressionParameters.DEFAULT_COMPRESSION_LEVEL, uncompressedSize);
         rai = new SlideWindowByteArrayRandomAccessNew(parameters.getWindowSize(), parameters.getBlockSize());
-        rao = new ByteArrayRandomAccess(new ZstdCompressor().maxCompressedLength((int) uncompressedSize));
-        compressor = new ZstdFrameCompressorNew(rao, parameters, rai, uncompressedSize);
+        compressor = new ZstdFrameCompressorNew(out, parameters, rai, uncompressedSize);
     }
 
     // ---------- OutputStream ----------
@@ -70,20 +65,21 @@ public class ZstdOutputStream extends OutputStream {
     public void close() throws IOException {
         compressor.writeLastBlock();
         compressor.close(xxHash64.getValue());
+        super.close();
 
-        int len = rao.getOffs();
-        rao.setOffs(0);
-
-        byte[] buf = new byte[1];
-
-        while (rao.getOffs() < len) {
-            int readNow = rao.read(buf, 0, buf.length);
-
-            if (readNow == IOUtils.EOF)
-                break;
-
-            out.write(buf, 0, readNow);
-        }
+//        int len = rao.getOffs();
+//        rao.setOffs(0);
+//
+//        byte[] buf = new byte[1];
+//
+//        while (rao.getOffs() < len) {
+//            int readNow = rao.read(buf, 0, buf.length);
+//
+//            if (readNow == IOUtils.EOF)
+//                break;
+//
+//            out.write(buf, 0, readNow);
+//        }
     }
 
 }
