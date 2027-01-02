@@ -69,12 +69,22 @@ public class ZstdFrameCompressorNew implements AutoCloseable {
         frameHeader.encode(out);
     }
 
-    public void writeNext(int size, boolean lastBlock) throws IOException {
+    public void writeNextBlock() throws IOException {
+        writeNextBlock(false);
+    }
+
+    public void writeLastBlock() throws IOException {
+        writeNextBlock(true);
+    }
+
+    private void writeNextBlock(boolean lastBlock) throws IOException {
         if (doInitFrame) {
             writeMagic();
             writeFrameHeader(frameHeader);
             doInitFrame = false;
         }
+
+        int size = Math.min(rai.getBlockSize(), rai.available());
 
         BlockHeader blockHeader = new BlockHeader();
         blockHeader.setLastBlock(lastBlock);

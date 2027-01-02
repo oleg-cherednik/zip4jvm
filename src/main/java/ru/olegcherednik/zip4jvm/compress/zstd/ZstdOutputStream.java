@@ -63,7 +63,7 @@ public class ZstdOutputStream extends OutputStream {
         rai.write(b);
 
         if (rai.isBlockReady()) {
-            compressor.writeNext(rai.getBlockSize(), false);
+            compressor.writeNextBlock();
             rai.resetWrite();
         }
     }
@@ -72,7 +72,7 @@ public class ZstdOutputStream extends OutputStream {
 
     @Override
     public void close() throws IOException {
-        compressor.writeNext(rai.available(), true);
+        compressor.writeLastBlock();
         compressor.close(xxHash64.getValue());
 
         int len = rao.getOffs();

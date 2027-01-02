@@ -123,7 +123,7 @@ public class ZstdFrameDecompressor implements AutoCloseable {
     private FrameHeader frameHeader;
     private final XXHash64 checksum = new XXHash64();
 
-    public int readNextDataBlock(SlideWindow slideWindow) throws IOException {
+    public int readNextBlock(SlideWindow slideWindow) throws IOException {
         if (eof || in.available() <= 0) {
             eof = true;
             return IOUtils.EOF;

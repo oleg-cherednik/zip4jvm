@@ -48,7 +48,7 @@ public class ZstdInputStream extends InputStream {
     @Override
     public int read() throws IOException {
         while (!eof && !slideWindow.hasRemaining())
-            eof = decompressor.readNextDataBlock(slideWindow) < 0;
+            eof = decompressor.readNextBlock(slideWindow) < 0;
 
         return eof ? IOUtils.EOF : slideWindow.readByte();
     }
