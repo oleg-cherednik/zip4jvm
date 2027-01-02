@@ -42,6 +42,7 @@ public class ZstdFrameCompressorNew implements AutoCloseable {
     private final ByteArrayRandomAccess rao;
     @Getter
     private final SlideWindowByteArrayRandomAccessNew rai;
+    private final XXHash64 xxHash64 = new XXHash64();
     private boolean doInitFrame = true;
 
     public ZstdFrameCompressorNew(Out out, long uncompressedSize) {
@@ -53,9 +54,9 @@ public class ZstdFrameCompressorNew implements AutoCloseable {
         rao = new ByteArrayRandomAccess(parameters.getBlockSize());
     }
 
-    public void close(long checksum) {
-        if (frameHeader.isHasChecksum())
-            writeChecksum(checksum, frameHeader);
+    public void writeByte(int b) {
+        xxHash64.update(b);
+        rai.write(b);
     }
 
     private void writeMagic() {
@@ -165,7 +166,9 @@ public class ZstdFrameCompressorNew implements AutoCloseable {
     // ---------- Closeable ----------
 
     @Override
-    public void close() throws Exception {
-
+    public void close() {
+        if (frameHeader.isHasChecksum())
+            writeChecksum(xxHash64.getValue(), frameHeader);
     }
+
 }
