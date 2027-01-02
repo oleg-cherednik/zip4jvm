@@ -68,7 +68,8 @@ public class ZstdOutputStream extends OutputStream {
         if (baos.size() >= rai.getBlockSize()) {
             byte[] input = baos.toByteArray();
             In in = new InputStreamToInAdapter(new ByteArrayInputStream(input));
-            compressor.writeNextDataBlock(in);
+            rai.fill(in, rai.getBlockSize());
+            compressor.writeNext(rai.getBlockSize(), false);
             baos.reset();
         }
     }

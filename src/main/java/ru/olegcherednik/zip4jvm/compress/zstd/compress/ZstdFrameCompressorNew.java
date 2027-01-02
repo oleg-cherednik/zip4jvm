@@ -109,7 +109,7 @@ public class ZstdFrameCompressorNew implements AutoCloseable {
         return read;
     }
 
-    private void writeNext(int size, boolean lastBlock) throws IOException {
+    public void writeNext(int size, boolean lastBlock) throws IOException {
         if (doInitFrame) {
             writeMagic();
             writeFrameHeader(frameHeader);
