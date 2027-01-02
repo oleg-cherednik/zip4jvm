@@ -64,12 +64,11 @@ public class ZstdOutputStream extends OutputStream {
     public void write(int b) throws IOException {
         xxHash64.update(b);
         baos.write(b);
+        rai.write(b);
 
         if (baos.size() >= rai.getBlockSize()) {
-            byte[] input = baos.toByteArray();
-            In in = new InputStreamToInAdapter(new ByteArrayInputStream(input));
-            rai.fill(in, rai.getBlockSize());
             compressor.writeNext(rai.getBlockSize(), false);
+            rai.resetWrite();
             baos.reset();
         }
     }
@@ -78,10 +77,7 @@ public class ZstdOutputStream extends OutputStream {
 
     @Override
     public void close() throws IOException {
-        byte[] input = baos.toByteArray();
-        In in = new InputStreamToInAdapter(new ByteArrayInputStream(input));
-        rai.fill(in, input.length);
-        compressor.writeNext(input.length, true);
+        compressor.writeNext(rai.available(), true);
         compressor.close(xxHash64.getValue());
 
         int len = rao.getOffs();

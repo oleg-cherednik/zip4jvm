@@ -87,8 +87,14 @@ public final class SlideWindowByteArrayRandomAccessNew extends ByteArrayRandomAc
         return read;
     }
 
-    public void write() {
-        
+    public void write(int b) {
+        buf[(int) pos1] = (byte) (b & 0xFF);
+        pos1++;
+        limit = (int)pos1;
+    }
+
+    public void resetWrite() {
+        offs = (int) pos1;
     }
 
 }
