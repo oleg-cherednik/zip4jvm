@@ -17,6 +17,7 @@
 package ru.olegcherednik.zip4jvm.io.out.compressed;
 
 import ru.olegcherednik.zip4jvm.compress.zstd.ZstdOutputStream;
+import ru.olegcherednik.zip4jvm.compress.zstd.compress.CompressionParameters;
 import ru.olegcherednik.zip4jvm.io.out.DataOutput;
 import ru.olegcherednik.zip4jvm.io.out.DataOutputOutputStream;
 import ru.olegcherednik.zip4jvm.model.settings.CompressionLevelEnum;
@@ -32,7 +33,9 @@ final class ZstdEntryDataOutput extends CompressedEntryDataOutput {
 
     ZstdEntryDataOutput(DataOutput out, CompressionLevelEnum compressionLevel, long uncompressedSize) {
         super(out);
-        zstd = new ZstdOutputStream(DataOutputOutputStream.createUnseasonable(out), uncompressedSize);
+        zstd = new ZstdOutputStream(DataOutputOutputStream.createUnseasonable(out),
+                                    getCompressionLevel(compressionLevel),
+                                    uncompressedSize);
     }
 
     // ---------- WriteBuffer ----------
@@ -48,6 +51,20 @@ final class ZstdEntryDataOutput extends CompressedEntryDataOutput {
     public void close() {
         Quietly.doRuntime(zstd::close);
         super.close();
+    }
+
+    // ---------- static ----------
+
+    private static int getCompressionLevel(CompressionLevelEnum compressionLevel) {
+        if (compressionLevel == CompressionLevelEnum.SUPER_FAST)
+            return 1;
+        if (compressionLevel == CompressionLevelEnum.FAST)
+            return 2;
+        if (compressionLevel == CompressionLevelEnum.NORMAL)
+            return CompressionParameters.DEFAULT_COMPRESSION_LEVEL;
+        if (compressionLevel == CompressionLevelEnum.MAXIMUM)
+            return CompressionParameters.MAX_COMPRESSION_LEVEL;
+        return CompressionParameters.DEFAULT_COMPRESSION_LEVEL;
     }
 
 }

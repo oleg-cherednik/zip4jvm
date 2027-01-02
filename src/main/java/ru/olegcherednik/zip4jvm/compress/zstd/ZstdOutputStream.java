@@ -30,12 +30,12 @@ public class ZstdOutputStream extends OutputStream {
 
     private final ZstdFrameCompressor compressor;
 
-    public ZstdOutputStream(OutputStream os, long uncompressedSize) {
-        this((Out) new OutputStreamToOutAdapter(os), uncompressedSize);
+    public ZstdOutputStream(OutputStream os, int compressionLevel, long uncompressedSize) {
+        this((Out) new OutputStreamToOutAdapter(os), compressionLevel, uncompressedSize);
     }
 
-    public ZstdOutputStream(Out out, long uncompressedSize) {
-        compressor = new ZstdFrameCompressor(out, uncompressedSize);
+    public ZstdOutputStream(Out out, int compressionLevel, long uncompressedSize) {
+        compressor = new ZstdFrameCompressor(out, compressionLevel, uncompressedSize);
     }
 
     // ---------- OutputStream ----------

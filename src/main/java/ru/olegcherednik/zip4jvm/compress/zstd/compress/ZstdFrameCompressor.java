@@ -40,10 +40,9 @@ public class ZstdFrameCompressor implements AutoCloseable {
     private final XXHash64 xxHash64 = new XXHash64();
     private boolean doInitFrame = true;
 
-    public ZstdFrameCompressor(Out out, long uncompressedSize) {
+    public ZstdFrameCompressor(Out out, int compressionLevel, long uncompressedSize) {
         this.out = out;
-        CompressionParameters parameters =
-                CompressionParameters.compute(CompressionParameters.DEFAULT_COMPRESSION_LEVEL, uncompressedSize);
+        CompressionParameters parameters = CompressionParameters.compute(compressionLevel, uncompressedSize);
         rai = new SlideWindowByteArrayRandomAccessNew(parameters.getWindowSize(), parameters.getBlockSize());
         context = new CompressionContext(parameters, uncompressedSize);
         frameHeader = FrameHeader.createWith(parameters.getWindowSize(), uncompressedSize);

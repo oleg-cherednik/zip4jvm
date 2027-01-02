@@ -35,7 +35,7 @@ public class CompressionParameters {
     private static final int MIN_HASH_LOG = 6;
 
     public static final int DEFAULT_COMPRESSION_LEVEL = 3;
-    private static final int MAX_COMPRESSION_LEVEL = 22;
+    public static final int MAX_COMPRESSION_LEVEL = 22;
 
     // largest match distance : larger == more compression, more memory needed during decompression
     private final int windowLog;

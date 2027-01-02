@@ -22,6 +22,7 @@ import ru.olegcherednik.zip4jvm.model.src.SrcZip;
 
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
+import org.apache.commons.compress.compressors.lzma.LZMACompressorInputStream;
 
 import java.io.InputStream;
 import java.nio.file.Path;
