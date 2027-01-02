@@ -62,7 +62,7 @@ public class ZstdOutputStream extends OutputStream {
         xxHash64.update(b);
         rai.write(b);
 
-        if (rai.available() >= rai.getBlockSize()) {
+        if (rai.isBlockReady()) {
             compressor.writeNext(rai.getBlockSize(), false);
             rai.resetWrite();
         }

@@ -50,6 +50,10 @@ public final class SlideWindowByteArrayRandomAccessNew extends ByteArrayRandomAc
         this.blockSize = blockSize;
     }
 
+    public boolean isBlockReady() {
+        return available() >= blockSize;
+    }
+
     /**
      * When there is no room for the next block, keep only the last {@code windowSize} bytes. Returns the slide
      * delta (0 if no slide), so hash tables can be rebased.
@@ -90,7 +94,7 @@ public final class SlideWindowByteArrayRandomAccessNew extends ByteArrayRandomAc
     public void write(int b) {
         buf[(int) pos1] = (byte) (b & 0xFF);
         pos1++;
-        limit = (int)pos1;
+        limit = (int) pos1;
     }
 
     public void resetWrite() {
