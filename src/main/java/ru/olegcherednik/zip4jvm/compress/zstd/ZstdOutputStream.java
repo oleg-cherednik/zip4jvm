@@ -17,7 +17,7 @@
 
 package ru.olegcherednik.zip4jvm.compress.zstd;
 
-import ru.olegcherednik.zip4jvm.compress.zstd.compress.ZstdFrameCompressorNew;
+import ru.olegcherednik.zip4jvm.compress.zstd.compress.ZstdFrameCompressor;
 
 import java.io.IOException;
 import java.io.OutputStream;
@@ -28,14 +28,14 @@ import java.io.OutputStream;
  */
 public class ZstdOutputStream extends OutputStream {
 
-    private final ZstdFrameCompressorNew compressor;
+    private final ZstdFrameCompressor compressor;
 
     public ZstdOutputStream(OutputStream os, long uncompressedSize) {
         this((Out) new OutputStreamToOutAdapter(os), uncompressedSize);
     }
 
     public ZstdOutputStream(Out out, long uncompressedSize) {
-        compressor = new ZstdFrameCompressorNew(out, uncompressedSize);
+        compressor = new ZstdFrameCompressor(out, uncompressedSize);
     }
 
     // ---------- OutputStream ----------
@@ -43,18 +43,12 @@ public class ZstdOutputStream extends OutputStream {
     @Override
     public void write(int b) throws IOException {
         compressor.writeByte(b);
-
-        if (compressor.getRai().isBlockReady()) {
-            compressor.writeNextBlock();
-            compressor.getRai().resetWrite();
-        }
     }
 
     // ---------- AutoCloseable ----------
 
     @Override
     public void close() throws IOException {
-        compressor.writeLastBlock();
         compressor.close();
         super.close();
     }

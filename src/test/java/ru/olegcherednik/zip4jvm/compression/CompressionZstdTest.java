@@ -64,7 +64,7 @@ import static ru.olegcherednik.zip4jvm.assertj.Zip4jvmAssertions.assertThatZipFi
  * @since 07.11.2021
  */
 @Test
-@SuppressWarnings({ "PMD.AvoidInstantiatingObjectsInLoops", "PMD.CloseResource" })
+@SuppressWarnings("PMD.AvoidInstantiatingObjectsInLoops")
 public class CompressionZstdTest extends BaseTest {
 
     public void shouldCreateSingleZipWithFilesWhenZstdCompressionNormalLevel() {
