@@ -21,11 +21,8 @@ import ru.olegcherednik.zip4jvm.UnzipIt;
 import ru.olegcherednik.zip4jvm.Zip4jvmSuite;
 import ru.olegcherednik.zip4jvm.ZipInfo;
 import ru.olegcherednik.zip4jvm.ZipIt;
-import ru.olegcherednik.zip4jvm.compress.zstd.InputStreamToInAdapter;
-import ru.olegcherednik.zip4jvm.compress.zstd.ZstdCompressor;
 import ru.olegcherednik.zip4jvm.compress.zstd.ZstdInputStream;
-import ru.olegcherednik.zip4jvm.compress.zstd.io.ByteArrayRandomAccess;
-import ru.olegcherednik.zip4jvm.compress.zstd.io.RandomAccess;
+import ru.olegcherednik.zip4jvm.compress.zstd.ZstdOutputStream;
 import ru.olegcherednik.zip4jvm.model.CentralDirectory;
 import ru.olegcherednik.zip4jvm.model.Compression;
 import ru.olegcherednik.zip4jvm.model.settings.CompressionEnum;
@@ -42,6 +39,7 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -172,17 +170,13 @@ public class CompressionZstdTest extends BaseTest {
         for (int i = 0; i < size; i++)
             expected[i] = (byte) ("zip4jvm sliding window ".charAt(i % 23) + random.nextInt(3));
 
-        ZstdCompressor compressor = new ZstdCompressor();
-        RandomAccess rao = new ByteArrayRandomAccess(compressor.maxCompressedLength(expected.length));
-        compressor.compress(new InputStreamToInAdapter(new ByteArrayInputStream(expected)), rao);
-        assertThat(Zstd.decompress(readBuf(rao), expected.length)).isEqualTo(expected);
-    }
+        ByteArrayOutputStream baos = new ByteArrayOutputStream(expected.length * 2);
 
-    private static byte[] readBuf(RandomAccess rao) throws IOException {
-        RandomAccess slice = rao.slice(0, rao.getOffs());
-        byte[] buf = new byte[slice.available()];
-        slice.read(buf, 0, buf.length);
-        return buf;
+        try (OutputStream out = new ZstdOutputStream(baos, expected.length)) {
+            IOUtils.copyLarge(new ByteArrayInputStream(expected), out);
+        }
+
+        assertThat(Zstd.decompress(baos.toByteArray(), expected.length)).isEqualTo(expected);
     }
 
     // repetitive data compressed by this compressor and decompressed by the reference zstd: the last match runs up to
@@ -195,10 +189,13 @@ public class CompressionZstdTest extends BaseTest {
 
         byte[] expected = buf.toString().getBytes(StandardCharsets.UTF_8);
 
-        ZstdCompressor compressor = new ZstdCompressor();
-        RandomAccess rao = new ByteArrayRandomAccess(compressor.maxCompressedLength(expected.length));
-        compressor.compress(new InputStreamToInAdapter(new ByteArrayInputStream(expected)), rao);
-        assertThat(Zstd.decompress(readBuf(rao), expected.length)).isEqualTo(expected);
+        ByteArrayOutputStream baos = new ByteArrayOutputStream(expected.length * 2);
+
+        try (OutputStream out = new ZstdOutputStream(baos, expected.length)) {
+            IOUtils.copyLarge(new ByteArrayInputStream(expected), out);
+        }
+
+        assertThat(Zstd.decompress(baos.toByteArray(), expected.length)).isEqualTo(expected);
     }
 
     // all-identical input leaves a short run of equal literals; EncodeLiterals emits RLE_LITERALS_BLOCK for them
@@ -206,12 +203,15 @@ public class CompressionZstdTest extends BaseTest {
         byte[] expected = new byte[10_000];
         Arrays.fill(expected, (byte) 'a');
 
-        ZstdCompressor compressor = new ZstdCompressor();
-        RandomAccess rao = new ByteArrayRandomAccess(compressor.maxCompressedLength(expected.length));
-        compressor.compress(new InputStreamToInAdapter(new ByteArrayInputStream(expected)), rao);
+        ByteArrayOutputStream baos = new ByteArrayOutputStream(expected.length * 2);
+
+        try (OutputStream out = new ZstdOutputStream(baos, expected.length)) {
+            IOUtils.copyLarge(new ByteArrayInputStream(expected), out);
+        }
+
         // a raw block is larger than the input; this frame must actually be compressed
-        assertThat(rao.getOffs()).isLessThan(expected.length);
-        assertThat(Zstd.decompress(readBuf(rao), expected.length)).isEqualTo(expected);
+        assertThat(baos.size()).isLessThan(expected.length);
+        assertThat(Zstd.decompress(baos.toByteArray(), expected.length)).isEqualTo(expected);
     }
 
     // small data compressed by this compressor and decompressed by the reference zstd: a block with less than 256
@@ -225,11 +225,13 @@ public class CompressionZstdTest extends BaseTest {
                 for (int i = 0; i < size; i++)
                     expected[i] = (byte) (' ' + random.nextInt(distinct) % (1 + random.nextInt(distinct)));
 
-                ZstdCompressor compressor = new ZstdCompressor();
-                RandomAccess rao = new ByteArrayRandomAccess(compressor.maxCompressedLength(expected.length));
-                compressor.compress(new InputStreamToInAdapter(new ByteArrayInputStream(expected)), rao);
+                ByteArrayOutputStream baos = new ByteArrayOutputStream(expected.length * 2);
 
-                assertThat(Zstd.decompress(readBuf(rao), expected.length))
+                try (OutputStream out = new ZstdOutputStream(baos, expected.length)) {
+                    IOUtils.copyLarge(new ByteArrayInputStream(expected), out);
+                }
+
+                assertThat(Zstd.decompress(baos.toByteArray(), expected.length))
                         .as("size=" + size + " distinct=" + distinct)
                         .isEqualTo(expected);
             }
