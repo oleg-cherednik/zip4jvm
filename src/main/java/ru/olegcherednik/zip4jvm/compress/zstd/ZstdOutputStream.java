@@ -17,10 +17,8 @@
 
 package ru.olegcherednik.zip4jvm.compress.zstd;
 
-import ru.olegcherednik.zip4jvm.compress.zstd.compress.CompressionParameters;
 import ru.olegcherednik.zip4jvm.compress.zstd.compress.XXHash64;
 import ru.olegcherednik.zip4jvm.compress.zstd.compress.ZstdFrameCompressorNew;
-import ru.olegcherednik.zip4jvm.compress.zstd.io.SlideWindowByteArrayRandomAccessNew;
 
 import java.io.IOException;
 import java.io.OutputStream;
@@ -39,11 +37,7 @@ public class ZstdOutputStream extends OutputStream {
     }
 
     public ZstdOutputStream(Out out, long uncompressedSize) {
-        CompressionParameters parameters =
-                CompressionParameters.compute(CompressionParameters.DEFAULT_COMPRESSION_LEVEL, uncompressedSize);
-        SlideWindowByteArrayRandomAccessNew rai =
-                new SlideWindowByteArrayRandomAccessNew(parameters.getWindowSize(), parameters.getBlockSize());
-        compressor = new ZstdFrameCompressorNew(out, parameters, rai, uncompressedSize);
+        compressor = new ZstdFrameCompressorNew(out, uncompressedSize);
     }
 
     // ---------- OutputStream ----------
