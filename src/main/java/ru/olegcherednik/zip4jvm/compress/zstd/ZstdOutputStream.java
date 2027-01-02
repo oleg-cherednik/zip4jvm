@@ -27,8 +27,6 @@ import ru.olegcherednik.zip4jvm.compress.zstd.io.SlideWindowByteArrayRandomAcces
 
 import org.apache.commons.io.IOUtils;
 
-import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 
@@ -46,7 +44,6 @@ public class ZstdOutputStream extends OutputStream {
     private final RandomAccess rao;
     private final CompressionContext context;
     private final XXHash64 xxHash64 = new XXHash64();
-    private final ByteArrayOutputStream baos = new ByteArrayOutputStream();
 
     public ZstdOutputStream(OutputStream out, long uncompressedSize) {
         this.out = out;
@@ -63,13 +60,11 @@ public class ZstdOutputStream extends OutputStream {
     @Override
     public void write(int b) throws IOException {
         xxHash64.update(b);
-        baos.write(b);
         rai.write(b);
 
-        if (baos.size() >= rai.getBlockSize()) {
+        if (rai.available() >= rai.getBlockSize()) {
             compressor.writeNext(rai.getBlockSize(), false);
             rai.resetWrite();
-            baos.reset();
         }
     }
 
