@@ -16,18 +16,15 @@
  */
 package ru.olegcherednik.zip4jvm.compress.zstd.compress;
 
-import ru.olegcherednik.zip4jvm.compress.zstd.In;
 import ru.olegcherednik.zip4jvm.compress.zstd.Out;
 import ru.olegcherednik.zip4jvm.compress.zstd.io.ByteArrayRandomAccess;
 import ru.olegcherednik.zip4jvm.compress.zstd.io.RandomAccess;
 import ru.olegcherednik.zip4jvm.compress.zstd.io.SlideWindowByteArrayRandomAccessNew;
-import ru.olegcherednik.zip4jvm.compress.zstd.io.XXHash64In;
 import ru.olegcherednik.zip4jvm.compress.zstd.model.BlockHeader;
 import ru.olegcherednik.zip4jvm.compress.zstd.model.FrameHeader;
 import ru.olegcherednik.zip4jvm.compress.zstd.seq.SequenceEncoder;
 
 import lombok.Getter;
-import org.apache.commons.io.IOUtils;
 
 import java.io.IOException;
 
@@ -70,43 +67,6 @@ public class ZstdFrameCompressorNew implements AutoCloseable {
 
     private void writeFrameHeader(FrameHeader frameHeader) {
         frameHeader.encode(out);
-    }
-
-    public void compress(In in) throws IOException {
-        compressFrame(in);
-    }
-
-    private void compressFrame(In in) throws IOException {
-        while (in.available() > 0) {
-            if (in.available() >= parameters.getBlockSize()) {
-                int nowRead = writeNextDataBlock(in);
-
-                if (nowRead == IOUtils.EOF)
-                    break;
-            } else {
-                writeTail(in);
-                break;
-            }
-        }
-    }
-
-    public int writeNextDataBlock(In in) throws IOException {
-        return writeNextDataBlock(in, parameters.getBlockSize(), false);
-    }
-
-    public int writeTail(In in) throws IOException {
-        return writeNextDataBlock(in, in.available(), true);
-    }
-
-    private int writeNextDataBlock(In in, int want, boolean lastBlock) throws IOException {
-        int read = rai.fill(in, want);
-
-        if (read <= 0)
-            return IOUtils.EOF;
-
-        writeNext(read, lastBlock);
-
-        return read;
     }
 
     public void writeNext(int size, boolean lastBlock) throws IOException {
