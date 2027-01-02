@@ -46,12 +46,11 @@ public class ZstdFrameCompressorNew implements AutoCloseable {
     public ZstdFrameCompressorNew(Out out,
                                   CompressionParameters parameters,
                                   SlideWindowByteArrayRandomAccessNew rai,
-                                  CompressionContext context,
                                   long uncompressedSize) {
         this.out = out;
         this.parameters = parameters;
         this.rai = rai;
-        this.context = context;
+        context = new CompressionContext(parameters, uncompressedSize);
         frameHeader = FrameHeader.createWith(parameters.getWindowSize(), uncompressedSize);
         rao = new ByteArrayRandomAccess(parameters.getBlockSize());
     }

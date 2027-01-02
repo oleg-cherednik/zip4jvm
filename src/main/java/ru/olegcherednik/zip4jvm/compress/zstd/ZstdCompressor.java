@@ -18,8 +18,6 @@ package ru.olegcherednik.zip4jvm.compress.zstd;
 
 import ru.olegcherednik.zip4jvm.compress.zstd.compress.CompressionParameters;
 import ru.olegcherednik.zip4jvm.compress.zstd.compress.ZstdFrameCompressor;
-import ru.olegcherednik.zip4jvm.compress.zstd.compress.ZstdFrameCompressorNew;
-import ru.olegcherednik.zip4jvm.compress.zstd.io.XXHash64In;
 
 import java.io.IOException;
 
