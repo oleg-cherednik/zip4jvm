@@ -40,6 +40,7 @@ public class ZstdFrameCompressorNew implements AutoCloseable {
     private final CompressionContext context;
     // a block is compressed into this buffer first; it is copied to out only when the block is really compressed
     private final ByteArrayRandomAccess rao;
+    @Getter
     private final SlideWindowByteArrayRandomAccessNew rai;
     private boolean doInitFrame = true;
 

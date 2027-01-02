@@ -31,7 +31,6 @@ import java.io.OutputStream;
  */
 public class ZstdOutputStream extends OutputStream {
 
-    private final SlideWindowByteArrayRandomAccessNew rai;
     private final ZstdFrameCompressorNew compressor;
     private final XXHash64 xxHash64 = new XXHash64();
 
@@ -42,7 +41,8 @@ public class ZstdOutputStream extends OutputStream {
     public ZstdOutputStream(Out out, long uncompressedSize) {
         CompressionParameters parameters =
                 CompressionParameters.compute(CompressionParameters.DEFAULT_COMPRESSION_LEVEL, uncompressedSize);
-        rai = new SlideWindowByteArrayRandomAccessNew(parameters.getWindowSize(), parameters.getBlockSize());
+        SlideWindowByteArrayRandomAccessNew rai =
+                new SlideWindowByteArrayRandomAccessNew(parameters.getWindowSize(), parameters.getBlockSize());
         compressor = new ZstdFrameCompressorNew(out, parameters, rai, uncompressedSize);
     }
 
@@ -51,11 +51,11 @@ public class ZstdOutputStream extends OutputStream {
     @Override
     public void write(int b) throws IOException {
         xxHash64.update(b);
-        rai.write(b);
+        compressor.getRai().write(b);
 
-        if (rai.isBlockReady()) {
+        if (compressor.getRai().isBlockReady()) {
             compressor.writeNextBlock();
-            rai.resetWrite();
+            compressor.getRai().resetWrite();
         }
     }
 
@@ -66,20 +66,6 @@ public class ZstdOutputStream extends OutputStream {
         compressor.writeLastBlock();
         compressor.close(xxHash64.getValue());
         super.close();
-
-//        int len = rao.getOffs();
-//        rao.setOffs(0);
-//
-//        byte[] buf = new byte[1];
-//
-//        while (rao.getOffs() < len) {
-//            int readNow = rao.read(buf, 0, buf.length);
-//
-//            if (readNow == IOUtils.EOF)
-//                break;
-//
-//            out.write(buf, 0, readNow);
-//        }
     }
 
 }
