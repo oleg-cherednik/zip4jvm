@@ -79,9 +79,9 @@ public class ZstdOutputStream extends OutputStream {
     @Override
     public void close() throws IOException {
         byte[] input = baos.toByteArray();
-
         In in = new InputStreamToInAdapter(new ByteArrayInputStream(input));
-        compressor.writeTail(in);
+        rai.fill(in, input.length);
+        compressor.writeNext(input.length, true);
         compressor.close(xxHash64.getValue());
 
         int len = rao.getOffs();
